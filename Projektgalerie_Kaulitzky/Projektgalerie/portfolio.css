@@ -112,10 +112,14 @@
 .resume-sidebar a { text-underline-offset: .18em; color: var(--text); overflow-wrap: anywhere; }
 .resume-sidebar a:hover { color: var(--accent); }
 .resume-entries { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; }
-.resume-entries li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: baseline; gap: 5px 15px; }
+.resume-entries > li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: baseline; gap: 5px 15px; }
 .resume-date { color: var(--muted); font-size: .83rem; font-variant-numeric: tabular-nums; }
 .resume-entries h4 { margin: 0; font-size: .97rem; font-weight: 670; line-height: 1.4; }
 .resume-entries p { margin: 2px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.resume-education > li { display: block; }
+.resume-education .resume-date { display: block; margin-top: 3px; }
+.resume-tasks { margin: 6px 0 0; padding-inline-start: 1.2em; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.resume-tasks li + li { margin-top: 4px; }
 
 .portal .catalog, .documents { padding-block: clamp(36px, 6vw, 74px); }
 .portal .catalog { padding-bottom: 0; background: transparent; }
@@ -141,5 +145,5 @@
 
 @media (max-width: 420px) {
   .masthead .frame { min-height: 0; flex-wrap: wrap; gap: 8px 15px; padding-block: 13px; }
-  .resume-entries li { grid-template-columns: 1fr; }
+  .resume-entries > li { grid-template-columns: 1fr; }
 }
