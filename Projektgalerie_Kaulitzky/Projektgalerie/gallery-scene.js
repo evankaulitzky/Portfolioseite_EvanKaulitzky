@@ -27,8 +27,8 @@
     renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x07101b);
-    scene.fog = new THREE.Fog(0x07101b, 34, 85);
+    scene.background = new THREE.Color(0x020407);
+    scene.fog = new THREE.Fog(0x020407, 34, 85);
 
     const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 200);
     const EYE = 1.65;
@@ -42,60 +42,43 @@
     const zStart = L / 2 - 6;             // erster Stand
 
     /* ---------- Texturen ---------- */
-    function canvasTex(w, h, draw, repeat) {
+    function canvasTex(w, h, draw) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       draw(c.getContext('2d'), w, h);
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
       return t;
     }
-    const floorTex = canvasTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#4c91a9'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-        g.fillStyle = (i + j) % 2 ? '#1c2a3b' : '#152332';
-        g.fillRect(i * w / 2 + 1, j * h / 2 + 1, w / 2 - 2, h / 2 - 2);
-      }
-    }, [W / 4, L / 4]);
-    const wallTex = canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#2c3c4f'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#182637'; g.fillRect(2, 0, w - 4, h);
-      g.fillStyle = '#374d64'; g.fillRect(4, 0, 2, h);
-    }, [L / 4, H / 4]);
-
     /* ---------- Raum ---------- */
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L),
-      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.64, metalness: 0.12 }));
-    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    const darkMaterial = new THREE.MeshBasicMaterial({ color: 0x03060b });
+    const bitTargets = [];
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L), darkMaterial);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    bitTargets.push(floor);
 
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ color: 0x131e30, roughness: 1 }));
-    ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, L), darkMaterial);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = H;
+    scene.add(ceil);
+    bitTargets.push(ceil);
 
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 });
-    const endWallMat = new THREE.MeshStandardMaterial({ color: 0x172b3b, roughness: 0.86 });
-    function wall(w, h, x, z, ry, mat) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-      m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m); return m;
+    function wall(w, x, z, ry) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, H), darkMaterial);
+      mesh.position.set(x, H / 2, z);
+      mesh.rotation.y = ry;
+      scene.add(mesh);
+      bitTargets.push(mesh);
     }
-    wall(L, H, -W / 2, 0, Math.PI / 2, wallMat);
-    wall(L, H, W / 2, 0, -Math.PI / 2, wallMat);
-    wall(W, H, 0, L / 2, Math.PI, endWallMat);
-    wall(W, H, 0, -L / 2, 0, endWallMat);
-
-    // Sockelleisten
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x101b2c });
-    [[-W / 2 + 0.03, 0, Math.PI / 2, L], [W / 2 - 0.03, 0, Math.PI / 2, L]].forEach(([x, z, ry, len]) => {
-      const s = new THREE.Mesh(new THREE.BoxGeometry(len, 0.15, 0.04), skirtMat);
-      s.position.set(x, 0.075, z); s.rotation.y = ry; scene.add(s);
-    });
+    wall(L, -W / 2, 0, Math.PI / 2);
+    wall(L, W / 2, 0, -Math.PI / 2);
+    wall(W, 0, L / 2, Math.PI);
+    wall(W, 0, -L / 2, 0);
 
     // Lichtbänder an der Decke
-    const stripMat = new THREE.MeshBasicMaterial({ color: 0x73ecff });
-    const trackMat = new THREE.MeshStandardMaterial({ color: 0x142336, roughness: 0.6 });
+    const stripMat = new THREE.MeshBasicMaterial({ color: 0x61dfff, toneMapped: false });
     for (const x of [-4.2, 4.2]) {
-      const track = new THREE.Mesh(new THREE.BoxGeometry(.34, .17, L - 2), trackMat);
-      track.position.set(x, H - .09, 0); scene.add(track);
       const light = new THREE.Mesh(new THREE.BoxGeometry(.065, .025, L - 3.5), stripMat);
       light.position.set(x, H - .18, 0); scene.add(light);
     }
@@ -119,11 +102,6 @@
       const wallEdge = new THREE.Mesh(new THREE.BoxGeometry(.045, H - .65, .025), amberMat);
       wallEdge.position.set(side * (W / 2 - .19), H / 2, L / 2 - .035);
       scene.add(wallEdge);
-    }
-
-    scene.add(new THREE.HemisphereLight(0xc9e7ff, 0x6885a1, 1.35));
-    for (let z = -L / 2 + 5; z < L / 2; z += 10) {
-      const p = new THREE.PointLight(0xa8ddff, 28, 15, 1.6); p.position.set(0, H - 0.6, z); scene.add(p);
     }
 
     /* ---------- Titelwand (Ende des Ganges) ---------- */
@@ -205,8 +183,10 @@
       const group = new THREE.Group(); group.position.set(x, 0, z); group.rotation.y = ry; scene.add(group);
 
       // Rahmen + Bildschirm
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.5, 0.12), new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.4, metalness: 0.6 }));
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.5, 0.12), darkMaterial);
       frame.position.set(0, 2.45, 0.06); group.add(frame);
+      frame.add(new THREE.LineSegments(new THREE.EdgesGeometry(frame.geometry),
+        new THREE.LineBasicMaterial({ color: acc, transparent: true, opacity: .7, toneMapped: false })));
       const screenMat = new THREE.MeshBasicMaterial({ map: posterTexture(ex, null), toneMapped: false });
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.25), screenMat);
       screen.position.set(0, 2.45, 0.125); group.add(screen);
@@ -224,8 +204,11 @@
       ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.01, 4.4); group.add(ring);
 
       // Infosäule mit Nummer
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.1, 32), new THREE.MeshStandardMaterial({ color: 0x1b202b, roughness: 0.3, metalness: 0.5 }));
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.1, 32), darkMaterial);
       ped.position.set(3.4, 0.55, 1.2); group.add(ped);
+      frame.userData.bitPillar = ped;
+      ped.userData.bitPillar = ped;
+      bitTargets.push(frame, ped);
       const numTex = canvasTex(256, 256, (g, w, h) => {
         g.fillStyle = ex.accent || '#6ee7ff'; g.beginPath(); g.arc(w / 2, h / 2, 120, 0, 7); g.fill();
         g.fillStyle = '#05121a'; g.font = '800 150px Segoe UI, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -233,11 +216,6 @@
       });
       const num = new THREE.Mesh(new THREE.CircleGeometry(0.26, 48), new THREE.MeshBasicMaterial({ map: numTex }));
       num.rotation.x = -Math.PI / 2; num.position.set(3.4, 1.111, 1.2); group.add(num);
-
-      // Spot
-      const spot = new THREE.SpotLight(0xffffff, 40, 12, 0.6, 0.5, 1.4);
-      spot.position.set(0, H - 0.3, 3.5); spot.target.position.set(0, 2.4, 0);
-      group.add(spot); group.add(spot.target);
 
       group.updateMatrixWorld(true);
       const pedWorld = new THREE.Vector3(3.4, 0, 1.2).applyMatrix4(group.matrixWorld);
@@ -253,8 +231,7 @@
     const documentY = 2.58;
     const documentWidth = 1.48;
     const documentHeight = 2.09;
-    const documentTrim = new THREE.MeshStandardMaterial({ color: 0xc9834b, roughness: .46, metalness: .3 });
-    const slatMaterial = new THREE.MeshStandardMaterial({ color: 0x253444, roughness: .68 });
+    const documentTrim = new THREE.MeshBasicMaterial({ color: 0x9c602d, toneMapped: false });
     const matBoard = new THREE.MeshBasicMaterial({ color: 0xdcd5c3, toneMapped: false });
 
     const wallTitle = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 1.35), new THREE.MeshBasicMaterial({
@@ -279,15 +256,11 @@
     const slatGeometry = new THREE.BoxGeometry(.082, H, .12);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 8; i++) {
-        const slat = new THREE.Mesh(slatGeometry, slatMaterial);
+        const slat = new THREE.Mesh(slatGeometry, darkMaterial);
         slat.position.set(side * (6.25 + i * .21), H / 2, documentWallZ - .16);
         scene.add(slat);
       }
     }
-
-    const wallWash = new THREE.PointLight(0xffc694, 28, 16, 1.6);
-    wallWash.position.set(0, 4.5, documentWallZ - 4.2);
-    scene.add(wallWash);
 
     ui.documents.forEach((data, i) => {
       const x = (ui.documents.length - 1 - 2 * i) * 1.19;
@@ -350,6 +323,128 @@
       exhibits.push({ data, front, screenCenter, ring, index, reach: 2.3 });
     });
 
+    /* ---------- Matrix Bits ---------- */
+    const bitRay = new THREE.Raycaster();
+    const bitCenter = new THREE.Vector2();
+    const bitTexture = canvasTex(128, 128, (g, w, h) => {
+      g.shadowColor = '#24ff65';
+      g.shadowBlur = 12;
+      g.fillStyle = '#baffca';
+      g.textAlign = 'center';
+      g.font = 'bold 43px monospace';
+      g.fillText('101', w / 2, h / 2 - 2);
+      g.fillText('011', w / 2, h / 2 + 38);
+    });
+    const gridTexture = canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff';
+      g.font = '12px monospace';
+      for (let y = 12; y <= h; y += 16) {
+        for (let x = 3; x < w; x += 16) g.fillText((x + y * y) % 17 < 8 ? '0' : '1', x, y);
+      }
+    });
+    const hitSpriteMaterial = new THREE.SpriteMaterial({ map: bitTexture, toneMapped: false, depthWrite: false });
+    const bitEffects = Array.from({ length: 8 }, () => {
+      const sprite = new THREE.Sprite(hitSpriteMaterial);
+      sprite.scale.setScalar(.52);
+      const material = new THREE.ShaderMaterial({
+        uniforms: {
+          hitPoint: { value: new THREE.Vector3() },
+          opacity: { value: 0 },
+          radius: { value: 0 },
+          pillar: { value: false },
+          code: { value: gridTexture },
+        },
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          varying vec3 localPosition;
+          varying vec2 surfaceUv;
+          void main() {
+            localPosition = position;
+            surfaceUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 hitPoint;
+          uniform float opacity;
+          uniform float radius;
+          uniform bool pillar;
+          uniform sampler2D code;
+          varying vec3 localPosition;
+          varying vec2 surfaceUv;
+          void main() {
+            float distanceToHit = length(localPosition - hitPoint);
+            float mask = pillar ? 1.0 : 1.0 - smoothstep(radius * .58, radius, distanceToHit);
+            if (mask <= .0) discard;
+            vec2 coords = pillar ? surfaceUv * vec2(4.0, 2.0) : localPosition.xy;
+            vec2 cell = abs(fract(coords * 2.0 - .5) - .5);
+            float grid = 1.0 - smoothstep(.02, .09, min(cell.x, cell.y));
+            float digits = texture2D(code, fract(coords * .5)).r;
+            vec3 green = mix(vec3(.015, .27, .075), vec3(.38, 1.0, .48), max(grid, digits * .85));
+            gl_FragColor = vec4(green, opacity * mask);
+          }
+        `,
+      });
+      const patch = new THREE.Mesh(floor.geometry, material);
+      patch.matrixAutoUpdate = false;
+      sprite.visible = patch.visible = false;
+      scene.add(sprite, patch);
+      return { sprite, patch, origin: new THREE.Vector3(), point: new THREE.Vector3(), started: -Infinity, flight: 0 };
+    });
+    let nextBit = 0;
+    const revealSeconds = 2.6;
+
+    function sendBit() {
+      if (!ui.isRoom() || ui.isOverview()) return;
+      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      camera.updateMatrixWorld();
+      bitRay.setFromCamera(bitCenter, camera);
+      const hit = bitRay.intersectObjects(bitTargets, false)[0];
+      if (!hit) return;
+
+      const effect = bitEffects[nextBit];
+      nextBit = (nextBit + 1) % bitEffects.length;
+      const pillar = hit.object.userData.bitPillar;
+      const target = pillar || hit.object;
+      effect.point.copy(hit.point);
+      effect.origin.set(.12, -.11, -.45).applyMatrix4(camera.matrixWorld);
+      effect.started = clock.elapsedTime;
+      effect.flight = reduceMotion.matches ? 0 : THREE.MathUtils.clamp(hit.distance / 38, .06, .55);
+
+      const patch = effect.patch;
+      patch.geometry = target.geometry;
+      patch.matrix.copy(target.matrixWorld);
+      if (pillar) patch.matrix.scale(new THREE.Vector3(1.015, 1.015, 1.015));
+      else patch.matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, .012));
+      patch.matrixWorldNeedsUpdate = true;
+
+      const uniforms = patch.material.uniforms;
+      uniforms.hitPoint.value.copy(hit.point);
+      target.worldToLocal(uniforms.hitPoint.value);
+      uniforms.pillar.value = Boolean(pillar);
+      patch.visible = false;
+      effect.sprite.position.copy(effect.origin);
+      effect.sprite.visible = effect.flight > 0;
+    }
+
+    function updateBits(time, inRoom) {
+      for (const effect of bitEffects) {
+        const elapsed = time - effect.started;
+        const reveal = elapsed - effect.flight;
+        effect.sprite.visible = inRoom && elapsed < effect.flight;
+        effect.patch.visible = inRoom && reveal >= 0 && reveal < revealSeconds;
+        if (effect.sprite.visible) effect.sprite.position.lerpVectors(effect.origin, effect.point, elapsed / effect.flight);
+        if (effect.patch.visible) {
+          const uniforms = effect.patch.material.uniforms;
+          uniforms.radius.value = reduceMotion.matches ? 3.2 : .8 + 2.4 * Math.min(reveal / .3, 1);
+          uniforms.opacity.value = Math.min(1, (revealSeconds - reveal) / .75);
+        }
+      }
+    }
+
     /* ---------- Spieler ---------- */
     const player = { x: 0, z: L / 2 - 2.5, yaw: 0, pitch: 0, r: 0.35 };
     const documentRay = new THREE.Raycaster();
@@ -387,13 +482,9 @@
     }
 
     function documentAt(event) {
-      if (event.pointerType === 'mouse' && mouseLook) {
-        pointer.set(0, 0);
-      } else {
-        const bounds = canvas.getBoundingClientRect();
-        pointer.set(2 * (event.clientX - bounds.left) / bounds.width - 1,
-          1 - 2 * (event.clientY - bounds.top) / bounds.height);
-      }
+      const bounds = canvas.getBoundingClientRect();
+      pointer.set(2 * (event.clientX - bounds.left) / bounds.width - 1,
+        1 - 2 * (event.clientY - bounds.top) / bounds.height);
       documentRay.setFromCamera(pointer, camera);
       return documentRay.intersectObjects(documentSurfaces, false)[0]?.object.userData.document;
     }
@@ -431,14 +522,14 @@
         if (!mouseLook) {
           mouseLook = { x: event.clientX, y: event.clientY };
           lockPointer();
-          return;
         }
-      } else {
-        if (drag?.id !== event.pointerId) return;
-        const { moved } = drag;
-        drag = undefined;
-        if (moved) return;
+        sendBit();
+        return;
       }
+      if (drag?.id !== event.pointerId) return;
+      const { moved } = drag;
+      drag = undefined;
+      if (moved) return;
       const exhibit = documentAt(event);
       if (exhibit) ui.openExhibit(exhibit);
     });
@@ -486,6 +577,10 @@
         return;
       }
       if (ui.isOverview()) return;
+      if (code === 'Space' && document.activeElement === canvas) {
+        event.preventDefault();
+        if (!event.repeat) sendBit();
+      }
       if (MOVE_KEYS.has(code)) {
         keys.add(code);
         event.preventDefault();
@@ -564,6 +659,7 @@
     movePad.addEventListener('pointerup', endMove);
     movePad.addEventListener('pointercancel', endMove);
     movePad.addEventListener('lostpointercapture', endMove);
+    document.getElementById('bitFire').addEventListener('click', sendBit);
     const tact = document.getElementById('tact');
     tact.onclick = () => { if (current) ui.openExhibit(current.data); };
 
@@ -612,6 +708,7 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
       const mode = document.body.dataset.mode;
+      updateBits(t, mode === 'room');
 
       if (mode !== 'room') {
         if (mode === 'portal' && (previousMode !== mode || heroDirty)) renderHero();
