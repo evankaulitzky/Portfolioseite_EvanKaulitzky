@@ -1,0 +1,9 @@
+{
+  "title": "Daily Care Assistant",
+  "subtitle": "Tägliche Check-ins für Familien",
+  "description": "In der lokalen Browser-Demo können Sie geplante Check-ins, persönliche Erinnerungen und Antwortverläufe aus Sicht von Angehörigen oder betreuten Personen ausprobieren. Das Postfach zeigt, wie WhatsApp-Nachrichten und Familienbenachrichtigungen in der Anwendung aussehen.",
+  "tech": ["Node.js", "Express", "SQLite (node:sqlite)", "node-cron", "Web Push", "Vanilla JS", "HTML/CSS"],
+  "repo": "https://github.com/evankaulitzky/daily-care-assistant",
+  "kind": "web-app",
+  "accent": "#5d37b3"
+}

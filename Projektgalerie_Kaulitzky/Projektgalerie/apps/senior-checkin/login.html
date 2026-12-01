@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Anmelden – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{--bg:#f4f1f8;--surface:#fefcff;--ink:#1e1a2e;--soft:#635d78;--line:#ddd8ea;--accent:#6c47d4;--as:#ede8fb;--err:#fcebeb;--errc:#7c1e13;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+  body{background-image:radial-gradient(circle at 20% 15%,rgba(108,71,212,.09) 0%,transparent 40%),radial-gradient(circle at 80% 85%,rgba(108,71,212,.05) 0%,transparent 40%);}
+
+  body{padding-top:62px;}
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:18px 32px;border-bottom:1px solid var(--line);background:rgba(244,241,248,.95);backdrop-filter:blur(8px);position:fixed;top:0;left:0;right:0;z-index:100;transition:padding .25s ease,box-shadow .25s ease;}
+  .nav.shrunk{padding-top:10px;padding-bottom:10px;box-shadow:0 2px 12px rgba(108,71,212,.1);}
+  .nav.shrunk .logo{font-size:16px;}
+  .nav.shrunk .logo-icon{width:20px;height:20px;font-size:10px;}
+  .logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);transition:font-size .25s;}
+  .logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;transition:width .25s,height .25s,font-size .25s;flex-shrink:0;}
+  .nav-right{display:flex;align-items:center;gap:10px;}
+  .nav-btn{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:7px 16px;font-size:13px;color:var(--soft);cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap;transition:background .15s,color .15s;}
+  .nav-btn:hover{background:var(--bg);color:var(--ink);}
+  .nav-btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .nav-btn-primary:hover{background:#5a38b8;color:#fff;}
+
+  .center{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 24px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:40px;width:100%;max-width:400px;box-shadow:0 4px 24px rgba(108,71,212,.08);}
+  .card h1{font-family:'Fraunces',serif;font-size:26px;font-weight:500;margin:0 0 6px;letter-spacing:-.02em;}
+  .card p{color:var(--soft);font-size:14px;margin:0 0 28px;line-height:1.5;}
+
+  .field{margin-bottom:16px;}
+  label{display:block;font-size:13px;color:var(--soft);margin-bottom:6px;font-weight:500;}
+  input{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s;}
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+
+  .btn{width:100%;padding:13px;border:none;border-radius:10px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;background:var(--accent);color:#fff;transition:background .15s,opacity .15s;}
+  .btn:hover{background:#5a38b8;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  .err{background:var(--err);color:var(--errc);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;display:none;}
+  .link-row{text-align:center;margin-top:16px;font-size:13px;color:var(--soft);}
+  .link-row a{color:var(--accent);text-decoration:none;font-weight:500;}
+  .forgot-link{display:block;text-align:right;font-size:12px;color:var(--soft);text-decoration:none;margin-top:5px;}
+  .forgot-link:hover{color:var(--accent);}
+
+  .demo-hint{background:var(--as);border:1px dashed var(--accent);border-radius:10px;padding:12px 14px;margin:-12px 0 20px;font-size:13px;color:var(--ink);line-height:1.5;}
+  .demo-hint strong{display:block;margin-bottom:6px;font-weight:500;}
+  .demo-hint button{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:6px;font-family:inherit;font-size:12.5px;color:var(--ink);cursor:pointer;}
+  .demo-hint button:hover{border-color:var(--accent);}
+  .demo-hint code{font-size:12px;color:var(--accent);}
+  .demo-hint a{font-size:12px;color:var(--accent);text-decoration:none;font-weight:500;}
+  @media(max-width:480px){.card{padding:28px 20px;}.nav{padding:14px 16px;}.nav.shrunk{padding:8px 16px;}}
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body>
+<div class="nav" id="nav">
+  <a class="logo" href="index.html"><div class="logo-icon" aria-hidden="true">🩵</div>Daily Care Assistant</a>
+  <div class="nav-right">
+    <a class="nav-btn" href="register.html">Registrieren</a>
+  </div>
+</div>
+<div class="center">
+  <div class="card">
+    <h1>Willkommen zurück</h1>
+    <p>Melden Sie sich an, um Ihre Bedürftigen zu betreuen.</p>
+    <div class="demo-hint">
+      <strong>Demo-Zugang</strong> (fiktive Daten, kein Server)
+      <button type="button" onclick="fillDemo('demo@example.com')">Angehörige · <code>demo@example.com</code> / <code>demo</code></button>
+      <button type="button" onclick="fillDemo('ursula@example.com')">Bedürftige · <code>ursula@example.com</code> / <code>demo</code></button>
+      <a href="landing.html">Über die App →</a>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="field"><label>E-Mail-Adresse</label><input type="email" id="email" placeholder="stephan@example.de" autocomplete="email"/></div>
+    <div class="field">
+      <label>Passwort</label>
+      <input type="password" id="pw" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"/>
+      <a class="forgot-link" href="forgot-password.html">Passwort vergessen?</a>
+    </div>
+    <button class="btn" id="btn" onclick="login()" data-label="Anmelden">Anmelden</button>
+    <div class="link-row">Noch kein Konto? <a href="register.html">Registrieren</a></div>
+  </div>
+</div>
+<script>
+// Demo: Bedürftige ohne eigene Betreute landen direkt im Senioren-Chat
+function homeFor(u){ return (u && u.seniorId) ? fetch('/api/seniors').then(r=>r.json()).then(l=>l.length?'dashboard.html':'chat.html').catch(()=>'dashboard.html') : Promise.resolve('dashboard.html'); }
+fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(u=>{ if(u) homeFor(u).then(p=>location.replace(p)); }).catch(()=>{});
+function fillDemo(email){
+  document.getElementById('email').value=email;
+  document.getElementById('pw').value='demo';
+  login();
+}
+
+(function(){let py=0,shrunk=false,raf=false;const n=document.getElementById('nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+async function login(){
+  const err=document.getElementById('err');
+  err.style.display='none';
+  const email=document.getElementById('email').value.trim();
+  const pw=document.getElementById('pw').value;
+  if(!email||!pw){err.textContent='Bitte E-Mail und Passwort eingeben.';err.style.display='block';return;}
+  const btn=document.getElementById('btn');
+  btn.disabled=true;btn.textContent='Einen Moment…';
+  try{
+    const res=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+    const d=await res.json();
+    if(!res.ok){err.textContent=d.error||'Fehler';err.style.display='block';return;}
+    const me=await fetch('/api/auth/me').then(r=>r.ok?r.json():null).catch(()=>null);
+    location.replace(await homeFor(me));
+  }catch(e){err.textContent='Netzwerkfehler';err.style.display='block';}
+  finally{btn.disabled=false;btn.textContent=btn.dataset.label;}
+}
+</script>
+</body>
+</html>

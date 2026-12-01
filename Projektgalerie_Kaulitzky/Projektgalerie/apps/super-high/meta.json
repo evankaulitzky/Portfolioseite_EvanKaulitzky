@@ -1,0 +1,9 @@
+{
+  "title": "Super High",
+  "subtitle": "2D-Jump'n'Run mit Phaser 3 – Studienprojekt MI 2 (2019)",
+  "description": "Ein Jump'n'Run im Browser, entstanden 2019 als Gruppenprojekt im Studiengang Medieninformatik (MI 2). Der Spieler läuft durch zwei mit Tiled gebaute Level; eingesammelte Items verändern Tempo, Sprungkraft und Darstellung, und wer zu viele kombiniert, landet auf dem Game-Over-Bildschirm. Das Spiel thematisiert so mit einem Augenzwinkern die Risiken von Mischkonsum.",
+  "tech": ["Phaser 3", "JavaScript", "Tiled", "Arcade Physics", "HTML/CSS"],
+  "repo": "https://github.com/Dawinartor/MI_2---Super-drug-High",
+  "kind": "game",
+  "accent": "#39a83b"
+}
