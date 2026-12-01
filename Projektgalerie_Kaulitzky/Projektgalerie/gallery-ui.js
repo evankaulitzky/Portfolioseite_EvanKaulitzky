@@ -97,7 +97,7 @@
       if (needsServer || ex.note) {
         const note = document.createElement('p');
         note.textContent = needsServer
-          ? 'Starte „Galerie starten.bat“, um dieses Spiel zu öffnen.'
+          ? 'Starte „Projektgalerie starten.cmd“, um dieses Spiel zu öffnen.'
           : ex.note;
         info.append(note);
       }
