@@ -170,7 +170,7 @@ class Trail extends Phaser.Scene {
         const map = this.make.tilemap({ key: this.level.map });
         if (!map.width || !this.textures.exists('player') || !this.textures.exists('tiles')) {
             objective.textContent = 'Die Karte konnte nicht geladen werden.';
-            openDialog('Ladefehler', 'Starte die Projektgalerie über „Galerie starten.bat“ und öffne Super High erneut.');
+            openDialog('Ladefehler', 'Starte die Projektgalerie über „Projektgalerie starten.cmd“ und öffne Super High erneut.');
             return;
         }
         run.level = this;
@@ -417,7 +417,7 @@ class Trail extends Phaser.Scene {
 
 if (location.protocol === 'file:') {
     objective.textContent = 'Super High benötigt den lokalen Galerieserver.';
-    openDialog('Galerieserver starten', 'Öffne „Galerie starten.bat“ und wähle anschließend Super High.');
+    openDialog('Galerieserver starten', 'Öffne „Projektgalerie starten.cmd“ und wähle anschließend Super High.');
 } else {
     new Phaser.Game({
         type: Phaser.AUTO,
