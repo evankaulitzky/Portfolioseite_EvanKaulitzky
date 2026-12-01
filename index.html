@@ -129,13 +129,14 @@
           <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Gehen</dd>
           <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Vorwärts und rückwärts gehen</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Mit den Pfeiltasten drehen. Für den freien Mausblick einmal in den Raum klicken und dann die Maus bewegen.</dd>
+          <dt><kbd>Linksklick</kbd> <kbd>Leertaste</kbd></dt><dd>Ein Matrix Bit abfeuern und die getroffene Fläche kurz sichtbar machen</dd>
           <dt><kbd>Shift</kbd></dt><dd>Schneller gehen</dd>
           <dt><kbd>E</kbd> <kbd>Enter</kbd></dt><dd>Projekt oder Dokument öffnen</dd>
           <dt><kbd>Tab</kbd> <kbd>M</kbd></dt><dd>Projekte und Unterlagen im Raum finden</dd>
           <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Zu einem Stand springen</dd>
           <dt><kbd>Esc</kbd></dt><dd>Zur Übersicht zurückkehren</dd>
         </dl>
-        <p>Smartphone und Tablet: Links mit dem Joystick gehen. Im Raum wischen, um sich umzusehen.</p>
+        <p>Smartphone und Tablet: Links mit dem Joystick gehen. Im Raum wischen, um sich umzusehen. Mit dem Fadenkreuz zielen und auf „Matrix Bit“ tippen.</p>
       </details>
     </div>
   </section>
@@ -173,9 +174,10 @@
     <kbd>E</kbd>
     <div><div id="promptTitle"></div><div id="promptSub"></div></div>
   </div>
-  <div id="hud">Klick: Mausblick · WASD gehen · E öffnen · Tab Ausstellung · Esc zurück</div>
+  <div id="hud">Linksklick: Matrix Bit · WASD gehen · E öffnen · Tab Ausstellung · Esc zurück</div>
   <div id="touch">
     <p class="touch-help">Im Raum wischen zum Umsehen</p>
+    <button class="action bit-fire" id="bitFire" type="button" aria-label="Matrix Bit feuern">Matrix Bit</button>
     <div class="tpad" id="padMove" aria-hidden="true"><i></i></div>
   </div>
   <button class="action primary" id="tact" type="button" hidden>Öffnen</button>
