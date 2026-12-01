@@ -81,11 +81,11 @@
       }
 
       if (location.protocol === 'file:') {
-        showError('Öffne die Galerie über „Galerie starten.bat“, damit der Browser das Spiel laden kann.');
+        showError('Öffne die Galerie über „Projektgalerie starten.cmd“, damit der Browser das Spiel laden kann.');
         return;
       }
       if (window.isSecureContext === false) {
-        showError('Öffne AIdle über localhost oder eine HTTPS-Adresse. Bei einer lokalen Installation startet „Galerie starten.bat“ die passende Adresse.');
+        showError('Öffne AIdle über localhost oder eine HTTPS-Adresse. Bei einer lokalen Installation startet „Projektgalerie starten.cmd“ die passende Adresse.');
         return;
       }
       if (typeof Engine === 'undefined') {
