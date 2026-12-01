@@ -1,0 +1,9 @@
+{
+  "title": "Gesturezept",
+  "subtitle": "Kochrezepte mit Gesten- und Sprachsteuerung",
+  "description": "Studienprojekt (2020) zum freihändigen Mitkochen. Gesturezept führt durch Pad Thai und Spaghetti und steuert die Schritte sowie den Koch-Timer per Webcam, Smartphone, Leap Motion oder deutschen Sprachbefehlen. Buttons und Tastatur stehen jederzeit bereit.",
+  "tech": ["JavaScript", "HTML5", "CSS3", "MediaPipe", "Leap Motion", "Web Speech API", "WebSlides"],
+  "repo": "https://github.com/untmdme/rezept-gesten-sprache",
+  "kind": "web-app",
+  "accent": "#BF045B"
+}

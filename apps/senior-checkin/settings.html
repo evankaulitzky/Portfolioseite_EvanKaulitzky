@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Einstellungen – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{--bg:#f4f1f8;--surface:#fefcff;--ink:#1e1a2e;--soft:#635d78;--line:#ddd8ea;--accent:#6c47d4;--as:#ede8fb;--ok:#2d7a4f;--oks:#dff2e9;--err:#a32d2d;--errs:#fcebeb;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+  body{background-image:radial-gradient(circle at 20% 15%,rgba(108,71,212,.09) 0%,transparent 40%);}
+
+  body{padding-top:62px;}
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:18px 32px;border-bottom:1px solid var(--line);background:rgba(244,241,248,.95);backdrop-filter:blur(8px);position:fixed;top:0;left:0;right:0;z-index:100;transition:padding .25s ease,box-shadow .25s ease;}
+  .nav.shrunk{padding-top:10px;padding-bottom:10px;box-shadow:0 2px 12px rgba(108,71,212,.1);}
+  .nav.shrunk .logo{font-size:16px;}
+  .nav.shrunk .logo-icon{width:20px;height:20px;font-size:10px;}
+  .logo{transition:font-size .25s;}
+  .logo-icon{transition:all .25s;flex-shrink:0;}
+  .nav-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--soft);text-decoration:none;font-size:17px;transition:background .15s,color .15s;border:1.5px solid var(--line);}
+  .nav-icon:hover{background:var(--bg);color:var(--ink);}
+  .nav-icon.active{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);}
+  .logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .nav-right{display:flex;align-items:center;gap:16px;}
+  .nav-links a{color:var(--soft);text-decoration:none;font-size:14px;margin-left:16px;}
+  .nav-links a.active{color:var(--ink);font-weight:500;}
+  .nav-user{font-size:13px;color:var(--soft);}
+  .nav-btn{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;color:var(--soft);cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;}
+  .nav-btn:hover{background:var(--bg);color:var(--ink);}
+
+  .wrapper{max-width:600px;margin:0 auto;padding:40px 24px 80px;}
+  h1{font-family:'Fraunces',serif;font-size:clamp(24px,5vw,32px);font-weight:500;margin:0 0 6px;letter-spacing:-.02em;}
+  .subtitle{color:var(--soft);font-size:14px;margin:0 0 32px;}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:20px;box-shadow:0 4px 24px rgba(108,71,212,.06);}
+  .card-title{font-family:'Fraunces',serif;font-size:18px;font-weight:500;margin:0 0 20px;}
+
+  .field{margin-bottom:16px;}
+  label{display:block;font-size:13px;color:var(--soft);margin-bottom:5px;font-weight:500;}
+  input[type="text"],input[type="date"],input[type="tel"],input[type="password"]{width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;}
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  input[readonly]{background:var(--bg);color:var(--soft);cursor:default;}
+
+  .info-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;}
+  .info-row input{flex:1;min-width:160px;}
+
+  .btn{padding:10px 20px;border:none;border-radius:10px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;background:var(--accent);color:#fff;transition:background .15s,opacity .15s;}
+  .btn:hover{background:#5a38b8;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-sec{background:transparent;color:var(--soft);border:1.5px solid var(--line);}
+  .btn-sec:hover{background:var(--bg);color:var(--ink);}
+  .btn-match{background:var(--accent);color:#fff;}
+  .btn-nomatch{background:var(--line);color:var(--soft);cursor:not-allowed;}
+
+  .msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:10px;display:none;}
+  .msg.ok{background:var(--oks);color:var(--ok);}
+  .msg.err{background:var(--errs);color:var(--err);}
+
+  .hint{font-size:11px;color:var(--soft);margin-top:4px;opacity:.8;}
+
+  .otp-wrap{margin-top:10px;display:none;}
+  .otp-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .otp-row input{flex:1;min-width:120px;font-family:'Fraunces',serif;font-size:22px;letter-spacing:8px;text-align:center;}
+
+  /* Danger zone */
+  .card-danger{border-color:rgba(163,45,45,.3);background:#fffafa;}
+  .card-danger .card-title{color:var(--err);}
+  .btn-danger{background:transparent;color:var(--err);border:1.5px solid rgba(163,45,45,.4);border-radius:10px;padding:10px 20px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;}
+  .btn-danger:hover{background:var(--errs);border-color:var(--err);}
+
+  /* Modal overlay */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,26,46,.45);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px;width:100%;max-width:400px;box-shadow:0 8px 40px rgba(108,71,212,.15);}
+  .modal-icon{font-size:32px;margin-bottom:12px;}
+  .modal h2{font-family:'Fraunces',serif;font-size:20px;font-weight:500;margin:0 0 8px;color:var(--err);}
+  .modal p{font-size:13px;color:var(--soft);margin:0 0 20px;line-height:1.6;}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;}
+  .modal-actions .btn-cancel{flex:1;padding:11px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-family:inherit;font-size:14px;font-weight:500;color:var(--soft);cursor:pointer;}
+  .modal-actions .btn-cancel:hover{background:var(--bg);}
+  .modal-actions .btn-confirm{flex:1;padding:11px;border:none;border-radius:10px;background:var(--err);color:#fff;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s;}
+  .modal-actions .btn-confirm:hover{opacity:.85;}
+  .modal-actions .btn-confirm:disabled{opacity:.4;cursor:not-allowed;}
+
+  @media(max-width:520px){.card{padding:20px 18px;}.nav{padding:14px 16px;}}
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body>
+
+<div class="nav" id="nav">
+  <a class="logo" href="dashboard.html"><div class="logo-icon" aria-hidden="true">🩵</div>Daily Care Assistant</a>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-user"></span>
+    <a href="chat.html" class="nav-icon" id="chat-nav-icon" title="Chat">💬</a>
+    <a href="settings.html" class="nav-icon active" title="Einstellungen">⚙️</a>
+    <button class="nav-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+
+<div class="wrapper">
+  <h1>Einstellungen</h1>
+  <p class="subtitle">Persönliche Daten, Telefonnummer und Passwort verwalten</p>
+
+  <!-- Sektion 1: Persönliche Daten -->
+  <div class="card">
+    <div class="card-title">Persönliche Daten</div>
+
+    <div class="field">
+      <label>E-Mail</label>
+      <input type="text" id="s-email" readonly/>
+    </div>
+
+    <div class="field">
+      <label>Anzeigename</label>
+      <div class="info-row">
+        <input type="text" id="s-name" placeholder="Ihr Name"/>
+        <button class="btn" onclick="saveName()">Speichern</button>
+      </div>
+      <div class="msg" id="msg-name"></div>
+    </div>
+
+    <div class="field">
+      <label>Geburtsdatum <span style="color:var(--soft);font-weight:400">(optional)</span></label>
+      <div class="info-row">
+        <input type="date" id="s-dob" max="2020-01-01"/>
+        <button class="btn" onclick="saveDob()">Speichern</button>
+      </div>
+      <div class="hint">Wird für die Altersanzeige im Dashboard verwendet.</div>
+      <div class="msg" id="msg-dob"></div>
+    </div>
+  </div>
+
+  <!-- Sektion 2: Telefonnummer ändern -->
+  <div class="card">
+    <div class="card-title">Telefonnummer ändern</div>
+
+    <div class="field">
+      <label>Aktuelle Nummer</label>
+      <input type="text" id="s-phone-current" readonly/>
+    </div>
+
+    <div class="field">
+      <label>Neue Nummer</label>
+      <div class="info-row">
+        <input type="tel" id="s-phone-new" placeholder="+49 151 …"/>
+        <button class="btn btn-sec" onclick="initiatePhoneChange()">Code senden</button>
+      </div>
+      <div class="msg" id="msg-phone-init"></div>
+    </div>
+
+    <div class="otp-wrap" id="phone-otp-wrap">
+      <label>Bestätigungscode</label>
+      <div class="hint" style="margin-bottom:8px">Ein 6-stelliger Code wurde per WhatsApp an Ihre neue Nummer gesendet.</div>
+      <div class="otp-row">
+        <input type="text" id="s-phone-code" maxlength="6" placeholder="······" inputmode="numeric"/>
+        <button class="btn" onclick="verifyPhoneChange()">Bestätigen</button>
+      </div>
+      <div class="msg" id="msg-phone-verify"></div>
+    </div>
+  </div>
+
+  <!-- Sektion 3: Passwort ändern -->
+  <div class="card" id="pw-card">
+    <div class="card-title">Passwort ändern</div>
+
+    <div class="field">
+      <label>Neues Passwort</label>
+      <input type="password" id="s-pw1" placeholder="Neues Passwort" oninput="onPwInput()" autocomplete="new-password"/>
+      <div class="hint">Mindestens 8 Zeichen.</div>
+    </div>
+
+    <div class="field" id="pw2-wrap" style="display:none">
+      <label>Passwort wiederholen</label>
+      <input type="password" id="s-pw2" placeholder="Passwort wiederholen" oninput="onPwInput()" autocomplete="new-password"/>
+    </div>
+
+    <button class="btn btn-nomatch" id="pw-btn" onclick="changePassword()" disabled>Passwort ändern</button>
+    <div class="msg" id="msg-pw"></div>
+  </div>
+  <!-- Sektion 4: Account löschen -->
+  <div class="card card-danger">
+    <div class="card-title">⚠️ Account löschen</div>
+    <p style="font-size:13px;color:var(--soft);margin:0 0 16px;line-height:1.6;">
+      Ihr Account, alle persönlichen Daten, angelegte Bedürftige und der gesamte Chatverlauf werden unwiderruflich gelöscht.
+    </p>
+    <button class="btn-danger" onclick="openDeleteModal()">Account unwiderruflich löschen</button>
+  </div>
+</div>
+
+<!-- Modal: Account löschen bestätigen -->
+<div class="modal-overlay" id="delete-modal" style="display:none" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <h2>Account löschen</h2>
+    <p>Diese Aktion kann nicht rückgängig gemacht werden. Bitte geben Sie Ihr Passwort ein, um den Account endgültig zu löschen.</p>
+    <div class="field">
+      <label>Passwort bestätigen</label>
+      <input type="password" id="delete-pw" placeholder="Ihr Passwort" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')confirmDelete()"/>
+    </div>
+    <div class="msg" id="msg-delete"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDeleteModal()">Abbrechen</button>
+      <button class="btn-confirm" id="btn-delete-confirm" onclick="confirmDelete()">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Nav scroll shrink
+(function(){let py=0,shrunk=false,raf=false;const n=document.getElementById('nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+let currentUser = null;
+
+fetch('/api/auth/me').then(r => {
+  if (!r.ok) return location.replace('login.html');
+  return r.json();
+}).then(u => {
+  if (!u) return;
+  currentUser = u;
+  document.getElementById('nav-user').textContent = u.display_name || u.email;
+  document.getElementById('s-email').value = u.email || '';
+  document.getElementById('s-name').value = u.display_name || '';
+  document.getElementById('s-dob').value = u.date_of_birth || '';
+  document.getElementById('s-phone-current').value = u.phone || '';
+}).catch(() => location.replace('login.html'));
+
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.replace('login.html');
+}
+
+function showMsg(id, text, type) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'msg ' + type;
+  el.style.display = 'block';
+  if (type === 'ok') setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+async function saveName() {
+  const displayName = document.getElementById('s-name').value.trim();
+  if (!displayName) return showMsg('msg-name', 'Bitte einen Namen eingeben.', 'err');
+  const res = await fetch('/api/auth/settings', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName })
+  });
+  const d = await res.json();
+  if (!res.ok) return showMsg('msg-name', d.error || 'Fehler', 'err');
+  document.getElementById('nav-user').textContent = displayName;
+  showMsg('msg-name', 'Name gespeichert.', 'ok');
+}
+
+async function saveDob() {
+  const dateOfBirth = document.getElementById('s-dob').value || null;
+  const res = await fetch('/api/auth/settings', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dateOfBirth })
+  });
+  const d = await res.json();
+  if (!res.ok) return showMsg('msg-dob', d.error || 'Fehler', 'err');
+  showMsg('msg-dob', 'Geburtsdatum gespeichert.', 'ok');
+}
+
+async function initiatePhoneChange() {
+  const newPhone = document.getElementById('s-phone-new').value.trim();
+  if (!newPhone) return showMsg('msg-phone-init', 'Bitte eine Telefonnummer eingeben.', 'err');
+  const res = await fetch('/api/auth/change-phone/initiate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newPhone })
+  });
+  const d = await res.json();
+  if (!res.ok) return showMsg('msg-phone-init', d.error || 'Fehler', 'err');
+  showMsg('msg-phone-init', 'Code gesendet.', 'ok');
+  document.getElementById('phone-otp-wrap').style.display = 'block';
+  if (d.demoCode) document.getElementById('s-phone-code').value = d.demoCode;
+  document.getElementById('s-phone-code').focus();
+}
+
+async function verifyPhoneChange() {
+  const code = document.getElementById('s-phone-code').value.trim();
+  if (!code) return showMsg('msg-phone-verify', 'Bitte den Code eingeben.', 'err');
+  const res = await fetch('/api/auth/change-phone/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
+  const d = await res.json();
+  if (!res.ok) return showMsg('msg-phone-verify', d.error || 'Falscher Code', 'err');
+  document.getElementById('s-phone-current').value = d.newPhone || '';
+  document.getElementById('s-phone-new').value = '';
+  document.getElementById('s-phone-code').value = '';
+  document.getElementById('phone-otp-wrap').style.display = 'none';
+  document.getElementById('msg-phone-init').style.display = 'none';
+  showMsg('msg-phone-verify', 'Telefonnummer erfolgreich geändert.', 'ok');
+}
+
+function onPwInput() {
+  const pw1 = document.getElementById('s-pw1').value;
+  const pw2Wrap = document.getElementById('pw2-wrap');
+  const pw2 = document.getElementById('s-pw2');
+  const btn = document.getElementById('pw-btn');
+  const msgEl = document.getElementById('msg-pw');
+
+  // Show confirm field only when pw1 has content
+  if (pw1.length > 0) {
+    pw2Wrap.style.display = 'block';
+  } else {
+    pw2Wrap.style.display = 'none';
+    pw2.value = '';
+    btn.disabled = true;
+    btn.className = 'btn btn-nomatch';
+    msgEl.style.display = 'none';
+    return;
+  }
+
+  const match = pw1 === pw2.value && pw1.length >= 8;
+  btn.disabled = !match;
+  btn.className = match ? 'btn btn-match' : 'btn btn-nomatch';
+}
+
+async function changePassword() {
+  const pw1 = document.getElementById('s-pw1').value;
+  const pw2 = document.getElementById('s-pw2').value;
+  const msgEl = document.getElementById('msg-pw');
+  msgEl.style.display = 'none';
+  if (pw1.length < 8) return showMsg('msg-pw', 'Passwort muss mindestens 8 Zeichen haben.', 'err');
+  if (pw1 !== pw2) return showMsg('msg-pw', 'Passwörter stimmen nicht überein.', 'err');
+  const btn = document.getElementById('pw-btn');
+  btn.disabled = true; btn.textContent = 'Wird gespeichert…';
+  try {
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw1 })
+    });
+    const d = await res.json();
+    if (!res.ok) { showMsg('msg-pw', d.error || 'Fehler', 'err'); return; }
+    document.getElementById('s-pw1').value = '';
+    document.getElementById('s-pw2').value = '';
+    document.getElementById('pw2-wrap').style.display = 'none';
+    showMsg('msg-pw', 'Passwort erfolgreich geändert.', 'ok');
+  } catch(e) {
+    showMsg('msg-pw', 'Netzwerkfehler', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Passwort ändern';
+    btn.className = 'btn btn-nomatch';
+  }
+}
+
+document.getElementById('s-phone-code').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g, '');
+});
+
+function openDeleteModal() {
+  document.getElementById('delete-pw').value = '';
+  document.getElementById('msg-delete').style.display = 'none';
+  document.getElementById('btn-delete-confirm').disabled = false;
+  document.getElementById('btn-delete-confirm').textContent = 'Löschen';
+  document.getElementById('delete-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('delete-pw').focus(), 50);
+}
+
+function closeDeleteModal() {
+  document.getElementById('delete-modal').style.display = 'none';
+}
+
+async function confirmDelete() {
+  const pw = document.getElementById('delete-pw').value;
+  const msgEl = document.getElementById('msg-delete');
+  msgEl.style.display = 'none';
+  if (!pw) {
+    msgEl.className = 'msg err'; msgEl.textContent = 'Bitte Passwort eingeben.'; msgEl.style.display = 'block';
+    return;
+  }
+  const btn = document.getElementById('btn-delete-confirm');
+  btn.disabled = true; btn.textContent = 'Wird gelöscht…';
+  try {
+    const res = await fetch('/api/auth/account', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw })
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = d.error || 'Fehler beim Löschen';
+      msgEl.style.display = 'block';
+      btn.disabled = false; btn.textContent = 'Löschen';
+      return;
+    }
+    location.replace('login.html');
+  } catch(e) {
+    msgEl.className = 'msg err'; msgEl.textContent = 'Netzwerkfehler'; msgEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Löschen';
+  }
+}
+</script>
+</body>
+</html>

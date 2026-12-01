@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Spring Petclinic Angular gallery build. Original copyright 2016–2017
+     the original author or authors, Apache License 2.0. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Petclinic · Practice overview</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="clinic.css">
+  <script src="mock-api.js"></script>
+</head>
+<body>
+  <a class="clinic-skip" href="#clinic-main">Skip to content</a>
+  <div class="clinic-layout">
+    <aside class="clinic-sidebar">
+      <a class="clinic-brand" href="#/welcome">
+        <span class="clinic-brand-mark" aria-hidden="true">+</span>
+        <span>Petclinic <small>Veterinary practice</small></span>
+      </a>
+      <nav class="clinic-navigation" aria-label="Practice navigation">
+        <a href="#/welcome" data-section="welcome"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span>Overview</a>
+        <a href="#/owners" data-section="owners"><span class="glyphicon glyphicon-user" aria-hidden="true"></span>Owners</a>
+        <a href="#/vets" data-section="vets"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span>Veterinarians</a>
+        <a href="#/pettypes" data-section="pettypes"><span class="glyphicon glyphicon-tag" aria-hidden="true"></span>Pet types</a>
+        <a href="#/specialties" data-section="specialties"><span class="glyphicon glyphicon-bookmark" aria-hidden="true"></span>Specialties</a>
+      </nav>
+      <div class="clinic-sidebar-footer"><span class="clinic-demo-dot" aria-hidden="true"></span>Local demo database</div>
+    </aside>
+    <div class="clinic-workspace">
+      <header class="clinic-toolbar">
+        <span id="clinic-section-label">Overview</span>
+        <a class="clinic-action clinic-action-compact" href="#/owners/add" id="clinic-add-owner"><span aria-hidden="true">+</span> Add owner</a>
+      </header>
+      <main class="clinic-content" id="clinic-main" tabindex="-1">
+        <section id="clinic-dashboard" hidden aria-labelledby="clinic-title">
+          <div class="clinic-hero">
+            <div class="clinic-hero-copy">
+              <h1 id="clinic-title">Practice overview</h1>
+              <p>Access owner records, register pets and keep their visit history up to date.</p>
+              <a class="clinic-action" href="#/owners">Find an owner <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="clinic-hero-art">
+              <img src="assets/images/pets.png" width="239" height="170" alt="A puppy and kitten resting side by side">
+            </div>
+          </div>
+          <dl class="clinic-stats" aria-label="Practice records">
+            <div><dt><a href="#/owners">Owners</a></dt><dd data-total="owners">–</dd></div>
+            <div><dt>Registered pets</dt><dd data-total="pets">–</dd></div>
+            <div><dt>Recorded visits</dt><dd data-total="visits">–</dd></div>
+            <div><dt><a href="#/vets">Veterinarians</a></dt><dd data-total="vets">–</dd></div>
+          </dl>
+          <section class="clinic-recent" aria-labelledby="clinic-recent-title">
+            <h2 id="clinic-recent-title">Recent visits</h2>
+            <p id="clinic-visit-status" role="status">Loading visit records…</p>
+            <ul id="clinic-visit-list" class="clinic-visit-list"></ul>
+          </section>
+        </section>
+        <app-root><p role="status">Loading practice records…</p></app-root>
+      </main>
+      <footer class="clinic-footer">Spring Petclinic · Angular practice management demo</footer>
+    </div>
+  </div>
+  <script src="runtime-es2018.js" defer></script>
+  <script src="polyfills-es2018.js" defer></script>
+  <script src="scripts.js" defer></script>
+  <script src="vendor-es2018.js" defer></script>
+  <script src="main-es2018.js" defer></script>
+  <script src="clinic.js" defer></script>
+</body>
+</html>

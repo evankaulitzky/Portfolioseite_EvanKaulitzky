@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Daily Care Assistant – Demo</title>
+<style>
+  html,body{margin:0;height:100%;background:#f4f1f8;color:#635d78;font-family:Inter,system-ui,sans-serif;}
+  body{display:flex;align-items:center;justify-content:center;font-size:14px;}
+  a{color:#6c47d4;}
+</style>
+</head>
+<body>
+<p>Daily Care Assistant wird geladen… <a href="landing.html">Zur Demo-Auswahl</a></p>
+<script>
+fetch('/api/auth/me')
+  .then(function(r){ return r.ok ? r.json() : null; })
+  .then(function(u){
+    if(!u) return location.replace('landing.html');
+    if(!u.seniorId) return location.replace('dashboard.html');
+    return fetch('/api/seniors').then(function(r){ return r.json(); })
+      .then(function(l){ location.replace(l.length ? 'dashboard.html' : 'chat.html'); });
+  })
+  .catch(function(){ location.replace('landing.html'); });
+</script>
+</body>
+</html>

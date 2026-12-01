@@ -1,0 +1,9 @@
+{
+  "title": "SurroundNotify",
+  "subtitle": "Sichtbare Hinweise für Gespräche und laute Geräusche",
+  "description": "SurroundNotify macht Alltagsgeräusche sichtbar. Im Browser kannst du ein Beispielgespräch und einen lauten Alarm auslösen, Hinweise anpassen und den Ereignisverlauf ansehen. Das optionale Live-Mikrofon wertet den Pegel lokal aus.",
+  "tech": ["Kotlin", "Jetpack Compose", "Material 3", "Room", "Foreground Service", "SpeechRecognizer", "Coroutines / Flow"],
+  "repo": "https://github.com/kjancen/SurroundNotify",
+  "kind": "android-port",
+  "accent": "#a78ae3"
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171323">
+<title>SurroundNotify</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="frame header-row">
+    <a class="brand" href="#uebersicht"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>SurroundNotify</a>
+    <nav aria-label="Hauptnavigation">
+      <a href="#uebersicht" aria-current="page">Übersicht</a>
+      <a href="#verlauf">Verlauf</a>
+      <a href="#einstellungen">Einstellungen</a>
+    </nav>
+  </div>
+</header>
+
+<main class="frame">
+  <section id="uebersicht" aria-labelledby="overview-title">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">Android-Projekt · Browser-Demo</p>
+        <h1 id="overview-title">Deine Umgebung<br>auf einen Blick.</h1>
+        <p>SurroundNotify macht Gespräche als Text und laute Geräusche als sichtbare Hinweise zugänglich.</p>
+      </div>
+      <div class="state-pill" id="service-state" role="status"><span class="state-dot" aria-hidden="true"></span><span id="service-label">Erkennung pausiert</span></div>
+    </header>
+
+    <div class="dashboard-grid">
+      <article class="signal-card" id="signal-card" aria-labelledby="signal-title">
+        <div class="card-heading">
+          <h2 id="signal-title">Geräuschpegel</h2>
+          <span class="chip" id="source-label">Simulation</span>
+        </div>
+        <div class="waveform" id="waveform" aria-hidden="true"></div>
+        <div class="meter" id="meter" role="meter" aria-label="Geräuschpegel" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0">
+          <span class="meter-fill" id="meter-fill"></span>
+          <span class="meter-threshold" id="meter-threshold"></span>
+        </div>
+        <div class="readouts" aria-hidden="true">
+          <span><b id="rms-value">0,0</b> Pegel</span>
+          <span><b id="threshold-value">5,0</b> Schwelle</span>
+          <span><b id="frame-value">0 / 8</b> über Schwelle</span>
+        </div>
+        <div class="transcript">
+          <div class="transcript-heading"><h3>Letztes Gespräch</h3><span id="transcript-type">Beispieltext</span></div>
+          <p id="transcript">Starte ein Beispielgespräch, um die Transkription zu sehen.</p>
+          <span class="sr-only" role="status" id="speech-status"></span>
+        </div>
+        <div class="alert-banner" id="alarm-banner" role="alert" hidden>
+          <div><strong>Lautes Geräusch erkannt</strong><p id="alarm-caption"></p></div>
+          <button type="button" class="quiet-button" id="dismiss-alarm" aria-label="Hinweis schließen">×</button>
+        </div>
+      </article>
+
+      <div class="side-stack">
+        <article class="control-card" aria-labelledby="demo-title">
+          <h2 id="demo-title">Ausprobieren</h2>
+          <p>Die Beispiele funktionieren sofort ohne Mikrofon.</p>
+          <div class="action-row">
+            <button type="button" class="button primary" id="toggle-listening">Erkennung starten</button>
+            <button type="button" class="button" id="sim-speech">Beispielgespräch</button>
+            <button type="button" class="button" id="sim-alarm">Lauten Alarm simulieren</button>
+          </div>
+          <label class="check-row"><input type="checkbox" id="auto-demo"> Beispiele automatisch abspielen</label>
+        </article>
+        <article class="control-card" aria-labelledby="mic-title">
+          <div class="card-heading"><h2 id="mic-title">Live-Mikrofon</h2><span class="chip" id="mic-state">Aus</span></div>
+          <p>Der Browser wertet den Pegel lokal aus. Die Gesprächstranskription bleibt eine Simulation.</p>
+          <button type="button" class="button" id="toggle-mic" aria-describedby="mic-status">Mikrofon verwenden</button>
+          <p id="mic-status" class="status-text" role="status" hidden></p>
+        </article>
+      </div>
+    </div>
+
+    <section class="feedback-row" aria-label="Benachrichtigungsausgabe">
+      <span>Bildschirmhinweis <b id="visual-state">Bereit</b></span>
+      <span>Vibration <b id="vibration-state">Bereit</b></span>
+      <span>Blitzlicht <b id="flash-state">Simulation</b></span>
+    </section>
+  </section>
+
+  <section id="verlauf" aria-labelledby="history-title" hidden>
+    <header class="page-heading subheading">
+      <div><h1 id="history-title">Verlauf</h1><p>Erkannte Ereignisse werden bei aktivierter Speicherung in diesem Browser abgelegt.</p></div>
+      <button type="button" class="button" id="delete-history">Verlauf löschen</button>
+    </header>
+    <div class="surface">
+      <p class="empty-state" id="history-empty">Hier erscheinen erkannte Gespräche und Geräusche.</p>
+      <ul id="history-list" class="event-list" hidden></ul>
+    </div>
+  </section>
+
+  <section id="einstellungen" aria-labelledby="settings-title" hidden>
+    <header class="page-heading subheading">
+      <div><h1 id="settings-title">Einstellungen</h1><p>Stimme Erkennung und Benachrichtigung auf deine Umgebung ab.</p></div>
+    </header>
+    <div class="settings-grid">
+      <article class="surface settings-card">
+        <h2>Benachrichtigungen</h2>
+        <label class="setting-row"><span>Vibration</span><input type="checkbox" class="switch" data-setting="vibration"></label>
+        <label class="setting-row"><span>Simuliertes Blitzlicht</span><input type="checkbox" class="switch" data-setting="flash"></label>
+        <fieldset><legend>Farbe des Bildschirmhinweises</legend><div id="color-options" class="colors"></div></fieldset>
+        <label class="range-label" for="duration-slider">Anzeigedauer <output id="duration-value" for="duration-slider"></output></label>
+        <input type="range" id="duration-slider" min="500" max="5000" step="100">
+      </article>
+      <article class="surface settings-card">
+        <h2>Erkennung</h2>
+        <label class="range-label" for="sensitivity-slider">Empfindlichkeit <output id="sensitivity-value" for="sensitivity-slider"></output></label>
+        <input type="range" id="sensitivity-slider" min="0" max="100" step="1">
+        <p class="setting-help">Ein hoher Wert senkt die Schwelle für laute Geräusche.</p>
+        <label class="setting-row"><span>Verlauf speichern</span><input type="checkbox" class="switch" data-setting="saveHistory"></label>
+        <label class="setting-row"><span>Hellmodus</span><input type="checkbox" class="switch" data-setting="light"></label>
+      </article>
+    </div>
+  </section>
+</main>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <form method="dialog">
+    <h2 id="delete-title">Verlauf löschen?</h2>
+    <p>Die gespeicherten Ereignisse werden aus diesem Browser entfernt.</p>
+    <div class="dialog-actions">
+      <button class="button" value="cancel" autofocus>Abbrechen</button>
+      <button class="button danger" value="delete">Löschen</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

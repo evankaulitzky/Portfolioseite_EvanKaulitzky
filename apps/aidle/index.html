@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIdle · Autonomous Driving Lab</title>
+  <link rel="icon" type="image/png" href="index.icon.png">
+  <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #0b1020;
+      color: #f2f5ff;
+    }
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; border: 0; touch-action: none; }
+    [hidden] { display: none !important; }
+    .loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 20%, #283660, transparent 70%),
+        #0b1020;
+    }
+    .card {
+      box-sizing: border-box;
+      width: min(100%, 376px);
+      padding: 28px;
+      border: 1px solid #4d6085;
+      border-radius: 20px;
+      background: #141b30;
+    }
+    h1 { margin: 0; color: #6cf0f0; font-size: 2rem; }
+    p { margin: 10px 0 18px; color: #c4cee6; line-height: 1.5; }
+    progress { display: block; width: 100%; height: 14px; accent-color: #6cf0f0; }
+    button {
+      min-height: 42px;
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #6cf0f0;
+      color: #0b1020;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 2px solid #ce91ff; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" aria-label="AIdle: KI-Trainingsspiel">
+    Für dieses Spiel wird ein Browser mit Canvas-Unterstützung benötigt.
+  </canvas>
+  <div class="loading" id="status">
+    <section class="card" aria-labelledby="title">
+      <h1 id="title">AIdle</h1>
+      <p id="message" role="status">Trainingslabor wird geladen …</p>
+      <progress id="progress" aria-label="Fortschritt beim Laden des Spiels"></progress>
+      <button id="retry" type="button" hidden>Erneut versuchen</button>
+      <noscript><p>Aktiviere JavaScript im Browser, um AIdle zu starten.</p></noscript>
+    </section>
+  </div>
+  <script src="index.js"></script>
+  <script>
+    (function () {
+      const overlay = document.getElementById('status');
+      const message = document.getElementById('message');
+      const progress = document.getElementById('progress');
+      const retry = document.getElementById('retry');
+      retry.addEventListener('click', () => location.reload());
+
+      function showError(text, retryable = false) {
+        message.textContent = text;
+        progress.hidden = true;
+        retry.hidden = !retryable;
+        if (retryable) retry.focus();
+      }
+
+      if (location.protocol === 'file:') {
+        showError('Öffne die Galerie über „Galerie starten.bat“, damit der Browser das Spiel laden kann.');
+        return;
+      }
+      if (window.isSecureContext === false) {
+        showError('Öffne AIdle über localhost oder eine HTTPS-Adresse. Bei einer lokalen Installation startet „Galerie starten.bat“ die passende Adresse.');
+        return;
+      }
+      if (typeof Engine === 'undefined') {
+        showError('Die Spiel-Engine konnte nicht geladen werden.', true);
+        return;
+      }
+      const missing = Engine.getMissingFeatures({ threads: false });
+      if (missing.length > 0) {
+        showError('AIdle benötigt einen aktuellen Browser mit WebGL 2. Prüfe, ob die Hardwarebeschleunigung in deinem Browser aktiviert ist.');
+        console.info('AIdle: fehlende Browserfunktionen', missing);
+        return;
+      }
+
+      const engine = new Engine({
+        canvas: document.getElementById('canvas'),
+        canvasResizePolicy: 2,
+        executable: 'index',
+        focusCanvas: true,
+        fileSizes: { 'index.pck': 7430840, 'index.wasm': 37695054 },
+      });
+      engine.startGame({
+        onProgress(current, total) {
+          if (total <= 0) return;
+          progress.max = total;
+          progress.value = Math.min(current, total);
+        },
+      }).then(() => {
+        overlay.hidden = true;
+      }).catch(error => {
+        console.error('AIdle konnte nicht gestartet werden', error);
+        showError('Das Trainingslabor konnte nicht gestartet werden.', true);
+      });
+    }());
+  </script>
+</body>
+</html>

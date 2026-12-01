@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122b40">
+<title>Gesturezept – Handy als Kamera</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  :root { --bg: #122b40; --text: #fef9f4; --muted: #ccd8e0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 520px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 24px; }
+  h1 { font: 400 clamp(28px, 8vw, 45px)/1.1 var(--serif); margin: 4px 0 9px; }
+  h1 span { color: #f7b8d1; }
+  p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  /* Kamera-Vorschau aus camgesture.js, hier groß statt als kleines Eck-Fenster */
+  #hf-cam { position: relative !important; inset: auto !important; width: 100% !important;
+    height: auto !important; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #0c1927;
+    border: 3px solid rgba(255,255,255,.25); }
+  #hf-cam[hidden] { display: block !important; }
+  #hf-cam video, #hf-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #hf-cam video { transform: scaleX(-1); opacity: .85; }
+  #hf-cam canvas { image-rendering: pixelated; }
+  .hf-cam-label { display: none; }
+  #hf-cam.fire { animation: fire .5s ease-out; }
+  @keyframes fire { 0% { border-color: #ffd400; box-shadow: 0 0 0 8px rgba(255,212,0,.5); } 100% { border-color: rgba(255,255,255,.25); } }
+  .placeholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px;
+    color: var(--muted); font-size: 15px; }
+  .arrow { position: absolute; inset: 0; display: grid; place-items: center; font-size: 110px; color: #ffd400;
+    text-shadow: 0 4px 20px rgba(0,0,0,.6); opacity: 0; pointer-events: none; }
+  .arrow.show { animation: arrow .7s ease-out; }
+  @keyframes arrow { 0% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.25); } }
+  .status { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.07); font-size: 14px; line-height: 1.4; }
+  .status.ok { background: rgba(46, 160, 90, .22); }
+  .status.err { background: rgba(220, 60, 60, .22); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 16px; font-weight: 600; padding: 13px 16px; border-radius: 12px; border: 0;
+    background: rgba(255,255,255,.12); color: var(--text); cursor: pointer; flex: 1 1 auto; }
+  button.primary { background: var(--pink); }
+  label.range { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 14px; color: var(--muted); }
+  label.range input { flex: 1; }
+  .help { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 16px; }
+  .help b { color: var(--text); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; margin-top: 6px; }
+  @media (prefers-reduced-motion: reduce) { #hf-cam.fire, .arrow.show { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Handy als Kamera<span>.</span></h1>
+  <p class="sub">Richte die Kamera auf deine Hand. Gesturezept erkennt die Geste auf dem Handy und sendet nur den Steuerbefehl an den PC.</p>
+
+  <div id="hf-cam" class="hf-cam">
+    <video playsinline muted></video><canvas width="80" height="60"></canvas>
+    <div class="placeholder" id="ph">Tippe auf „Kamera starten“.</div>
+    <div class="arrow" id="arrow" aria-hidden="true"></div>
+  </div>
+
+  <div class="status" id="status" role="status">Noch nicht verbunden.</div>
+  <div class="row">
+    <button class="primary" id="startBtn" type="button">Kamera starten</button>
+    <button id="flipBtn" type="button">Kamera wechseln</button>
+  </div>
+  <label class="range">Empfindlichkeit <input type="range" id="sens" min="0" max="100" value="55"></label>
+  <div class="count" id="count">0 Gesten gesendet</div>
+
+  <div class="help">
+    <b>Wischen links / hoch</b> = nächster Schritt · <b>rechts / runter</b> = zurück.<br>
+    <b>Zwei Finger als V halten</b> = Timer starten, pausieren oder fortsetzen. Senke die Hand kurz vor der nächsten Timer-Aktion.<br>
+    Zügig und mit der ganzen Hand wischen, etwa 30–60 cm vor der Kamera. Ein ruhiger Hintergrund hilft.
+  </div>
+</main>
+
+<script src="js/camgesture.js"></script>
+<script>
+(function () {
+  var statusEl = document.getElementById('status');
+  var startBtn = document.getElementById('startBtn');
+  var flipBtn = document.getElementById('flipBtn');
+  var sens = document.getElementById('sens');
+  var arrow = document.getElementById('arrow');
+  var countEl = document.getElementById('count');
+  var ph = document.getElementById('ph');
+  var sent = 0, wake = null, online = false;
+
+  // camgesture.js baut sein Vorschaufenster selbst – hier das vorhandene Element verwenden
+  Cam.video = document.querySelector('#hf-cam video');
+  Cam.overlay = document.querySelector('#hf-cam canvas');
+  Cam.octx = Cam.overlay.getContext('2d');
+  Cam.work = document.createElement('canvas'); Cam.work.width = Cam.W; Cam.work.height = Cam.H;
+  Cam.wctx = Cam.work.getContext('2d', { willReadFrequently: true });
+  Cam.sens = sens.value / 100;
+  sens.addEventListener('input', function () { Cam.sens = sens.value / 100; });
+
+  function setStatus(msg, kind) { statusEl.textContent = msg; statusEl.className = 'status' + (kind ? ' ' + kind : ''); }
+
+  function post(path, body) {
+    return fetch(path, { method: 'POST', body: body || '', cache: 'no-store' }).then(function (r) { return r.ok; });
+  }
+
+  // Verbindung zum PC regelmäßig melden
+  function ping() {
+    post('../../api/phone/ping').then(function (ok) {
+      if (!ok) throw new Error('Verbindung abgelehnt');
+      if (!online) {
+        online = true;
+        setStatus(Cam.stream ? 'Mit dem PC verbunden. Gesten werden übertragen.' : 'Mit dem PC verbunden. Jetzt die Kamera starten.', 'ok');
+      }
+    }).catch(function () {
+      online = false; setStatus('Keine Verbindung zum PC. Läuft die Galerie dort noch, und ist das Handy im selben WLAN?', 'err');
+    });
+  }
+  ping(); setInterval(ping, 2000);
+
+  var arrows = { links: '←', rechts: '→', hoch: '↑', runter: '↓', tippen: '⏱' };
+  function onGesture(dir) {
+    arrow.textContent = arrows[dir] || '•';
+    arrow.classList.remove('show'); void arrow.offsetWidth; arrow.classList.add('show');
+    if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+    post('../../api/phone/gesture', dir).then(function (ok) {
+      if (!ok) throw new Error('Geste abgelehnt');
+      var label = dir === 'tippen' ? 'Timer' : dir;
+      sent++; countEl.textContent = sent + (sent === 1 ? ' Geste' : ' Gesten') + ' gesendet (zuletzt: ' + label + ')';
+    }).catch(function () { setStatus('Geste konnte nicht gesendet werden – Verbindung zum PC prüfen.', 'err'); });
+  }
+
+  function camStatus(msg, on) {
+    setStatus(msg, on ? 'ok' : (camRunning() ? '' : 'err'));
+    startBtn.textContent = camRunning() ? 'Kamera stoppen' : 'Kamera starten';
+    ph.style.display = Cam.stream ? 'none' : '';
+    if (Cam.stream) keepAwake();
+    else if (wake) wake.release().catch(function () {});
+  }
+
+  async function keepAwake() {
+    if (!navigator.wakeLock || wake) return;
+    try {
+      var lock = await navigator.wakeLock.request('screen');
+      if (!camRunning() || wake) { await lock.release(); return; }
+      wake = lock;
+      lock.addEventListener('release', function () { if (wake === lock) wake = null; });
+    } catch (error) {}
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && camRunning()) keepAwake(); });
+
+  startBtn.addEventListener('click', function () {
+    if (camRunning()) {
+      stopCam(camStatus);
+      return;
+    }
+    startCam(camStatus, onGesture);
+  });
+  flipBtn.addEventListener('click', function () {
+    var restart = camRunning();
+    Cam.facing = Cam.facing === 'user' ? 'environment' : 'user';
+    if (restart) { stopCam(); startCam(camStatus, onGesture); }
+    else setStatus(Cam.facing === 'user' ? 'Frontkamera gewählt.' : 'Rückkamera gewählt.', '');
+  });
+  window.addEventListener('pagehide', function () { stopCam(); });
+})();
+</script>
+</body>
+</html>
