@@ -357,6 +357,7 @@
 
     const keys = new Set();
     let locked = false;
+    let mouseLook;
     let drag;
 
     function focusCanvas() {
@@ -368,12 +369,13 @@
         const request = canvas.requestPointerLock?.();
         request?.catch(() => {});
       } catch {
-        // Ziehen mit gedrückter Maustaste bleibt verfügbar.
+        // Der Mausblick auf der Zeichenfläche bleibt verfügbar.
       }
     }
 
     function releasePointer() {
       keys.clear();
+      mouseLook = undefined;
       drag = undefined;
       resetMovePad();
       if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -385,7 +387,7 @@
     }
 
     function documentAt(event) {
-      if (locked) {
+      if (event.pointerType === 'mouse' && mouseLook) {
         pointer.set(0, 0);
       } else {
         const bounds = canvas.getBoundingClientRect();
@@ -397,32 +399,51 @@
     }
 
     canvas.addEventListener('pointerdown', event => {
-      if (!ui.isRoom() || drag || event.button !== 0) return;
-      const touch = event.pointerType === 'touch';
-      if (touch) document.body.classList.add('touch-on');
+      if (!ui.isRoom() || event.pointerType === 'mouse' || drag || event.button !== 0) return;
+      if (event.pointerType === 'touch') document.body.classList.add('touch-on');
       ui.closeOverview();
       focusCanvas();
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch };
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener('pointermove', event => {
-      if (locked || drag?.id !== event.pointerId) return;
+      if (event.pointerType === 'mouse') {
+        if (!mouseLook || locked || !ui.isRoom() || ui.isOverview()) return;
+        if (mouseLook.x !== undefined) aim(event.clientX - mouseLook.x, event.clientY - mouseLook.y);
+        mouseLook.x = event.clientX;
+        mouseLook.y = event.clientY;
+        return;
+      }
+      if (drag?.id !== event.pointerId) return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
-      if ((!dx && !dy) || (drag.touch && !drag.moved && Math.hypot(dx, dy) < 6)) return;
+      if ((!dx && !dy) || (!drag.moved && Math.hypot(dx, dy) < 6)) return;
       aim(dx, dy);
       drag.x = event.clientX;
       drag.y = event.clientY;
       drag.moved = true;
     });
     canvas.addEventListener('pointerup', event => {
-      if (drag?.id !== event.pointerId) return;
-      const { moved, touch } = drag;
-      drag = undefined;
-      if (moved) return;
+      if (!ui.isRoom() || event.button !== 0) return;
+      if (event.pointerType === 'mouse') {
+        ui.closeOverview();
+        focusCanvas();
+        if (!mouseLook) {
+          mouseLook = { x: event.clientX, y: event.clientY };
+          lockPointer();
+          return;
+        }
+      } else {
+        if (drag?.id !== event.pointerId) return;
+        const { moved } = drag;
+        drag = undefined;
+        if (moved) return;
+      }
       const exhibit = documentAt(event);
       if (exhibit) ui.openExhibit(exhibit);
-      else if (!touch && !locked) lockPointer();
+    });
+    canvas.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && mouseLook) mouseLook.x = undefined;
     });
     function endDrag(event) {
       if (drag?.id === event.pointerId) drag = undefined;
@@ -430,12 +451,16 @@
     canvas.addEventListener('pointercancel', endDrag);
     canvas.addEventListener('lostpointercapture', endDrag);
     document.addEventListener('mousemove', event => {
-      if (locked && ui.isRoom()) aim(event.movementX, event.movementY);
+      if (locked && mouseLook && ui.isRoom()) aim(event.movementX, event.movementY);
     });
     document.addEventListener('pointerlockchange', () => {
       const wasLocked = locked;
       locked = document.pointerLockElement === canvas;
-      if (wasLocked && !locked && ui.isRoom() && !ui.isOverview()) ui.leaveRoom();
+      if (locked && !mouseLook) document.exitPointerLock();
+      if (wasLocked && !locked && mouseLook) {
+        mouseLook = undefined;
+        if (ui.isRoom() && !ui.isOverview()) ui.leaveRoom();
+      }
     });
 
     const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -473,6 +498,7 @@
     window.addEventListener('keyup', event => keys.delete(event.code));
     window.addEventListener('blur', () => {
       keys.clear();
+      if (!locked) mouseLook = undefined;
       drag = undefined;
       resetMovePad();
     });
