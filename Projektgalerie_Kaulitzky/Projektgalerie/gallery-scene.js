@@ -27,8 +27,8 @@
     renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111b1d);
-    scene.fog = new THREE.Fog(0x111b1d, 34, 85);
+    scene.background = new THREE.Color(0x07101b);
+    scene.fog = new THREE.Fog(0x07101b, 34, 85);
 
     const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 200);
     const EYE = 1.65;
@@ -52,15 +52,16 @@
       return t;
     }
     const floorTex = canvasTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#313c3d'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#4c91a9'; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-        g.fillStyle = (i + j) % 2 ? '#4e5957' : '#465250';
+        g.fillStyle = (i + j) % 2 ? '#1c2a3b' : '#152332';
         g.fillRect(i * w / 2 + 1, j * h / 2 + 1, w / 2 - 2, h / 2 - 2);
       }
     }, [W / 4, L / 4]);
     const wallTex = canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#83877a'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.03})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      g.fillStyle = '#2c3c4f'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#182637'; g.fillRect(2, 0, w - 4, h);
+      g.fillStyle = '#374d64'; g.fillRect(4, 0, 2, h);
     }, [L / 4, H / 4]);
 
     /* ---------- Raum ---------- */
@@ -68,11 +69,11 @@
       new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.64, metalness: 0.12 }));
     floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ color: 0x28302f, roughness: 1 }));
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ color: 0x131e30, roughness: 1 }));
     ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
 
     const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 });
-    const endWallMat = new THREE.MeshStandardMaterial({ color: 0x263d39, roughness: 0.86 });
+    const endWallMat = new THREE.MeshStandardMaterial({ color: 0x172b3b, roughness: 0.86 });
     function wall(w, h, x, z, ry, mat) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m); return m;
@@ -83,24 +84,46 @@
     wall(W, H, 0, -L / 2, 0, endWallMat);
 
     // Sockelleisten
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x222833 });
+    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x101b2c });
     [[-W / 2 + 0.03, 0, Math.PI / 2, L], [W / 2 - 0.03, 0, Math.PI / 2, L]].forEach(([x, z, ry, len]) => {
       const s = new THREE.Mesh(new THREE.BoxGeometry(len, 0.15, 0.04), skirtMat);
       s.position.set(x, 0.075, z); s.rotation.y = ry; scene.add(s);
     });
 
     // Lichtbänder an der Decke
-    const stripMat = new THREE.MeshBasicMaterial({ color: 0xfff6e8 });
-    const trackMat = new THREE.MeshStandardMaterial({ color: 0x151d1d, roughness: 0.6 });
+    const stripMat = new THREE.MeshBasicMaterial({ color: 0x73ecff });
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0x142336, roughness: 0.6 });
     for (const x of [-4.2, 4.2]) {
       const track = new THREE.Mesh(new THREE.BoxGeometry(.34, .17, L - 2), trackMat);
       track.position.set(x, H - .09, 0); scene.add(track);
       const light = new THREE.Mesh(new THREE.BoxGeometry(.065, .025, L - 3.5), stripMat);
       light.position.set(x, H - .18, 0); scene.add(light);
     }
-    scene.add(new THREE.HemisphereLight(0xfff7eb, 0x61767a, 1.2));
+    // Lichtkanten verlaufen entlang der Wände und rahmen die Ausstellung ein.
+    const railGeometry = new THREE.BoxGeometry(.035, .035, L - .25);
+    for (const side of [-1, 1]) {
+      for (const height of [.21, H - .35]) {
+        const rail = new THREE.Mesh(railGeometry, stripMat);
+        rail.position.set(side * (W / 2 - .025), height, 0);
+        scene.add(rail);
+      }
+    }
+    const endRailGeometry = new THREE.BoxGeometry(W - .4, .035, .035);
+    for (const end of [-1, 1]) {
+      const rail = new THREE.Mesh(endRailGeometry, stripMat);
+      rail.position.set(0, H - .35, end * (L / 2 - .025));
+      scene.add(rail);
+    }
+    const amberMat = new THREE.MeshBasicMaterial({ color: 0xffaa61 });
+    for (const side of [-1, 1]) {
+      const wallEdge = new THREE.Mesh(new THREE.BoxGeometry(.045, H - .65, .025), amberMat);
+      wallEdge.position.set(side * (W / 2 - .19), H / 2, L / 2 - .035);
+      scene.add(wallEdge);
+    }
+
+    scene.add(new THREE.HemisphereLight(0xc9e7ff, 0x6885a1, 1.35));
     for (let z = -L / 2 + 5; z < L / 2; z += 10) {
-      const p = new THREE.PointLight(0xffedd1, 24, 15, 1.6); p.position.set(0, H - 0.6, z); scene.add(p);
+      const p = new THREE.PointLight(0xa8ddff, 28, 15, 1.6); p.position.set(0, H - 0.6, z); scene.add(p);
     }
 
     /* ---------- Titelwand (Ende des Ganges) ---------- */
@@ -230,8 +253,8 @@
     const documentY = 2.58;
     const documentWidth = 1.48;
     const documentHeight = 2.09;
-    const champagne = new THREE.MeshStandardMaterial({ color: 0xb29363, roughness: .46, metalness: .3 });
-    const wood = new THREE.MeshStandardMaterial({ color: 0x624935, roughness: .68 });
+    const documentTrim = new THREE.MeshStandardMaterial({ color: 0xc9834b, roughness: .46, metalness: .3 });
+    const slatMaterial = new THREE.MeshStandardMaterial({ color: 0x253444, roughness: .68 });
     const matBoard = new THREE.MeshBasicMaterial({ color: 0xdcd5c3, toneMapped: false });
 
     const wallTitle = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 1.35), new THREE.MeshBasicMaterial({
@@ -239,7 +262,7 @@
         g.fillStyle = '#eee3ca';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.font = '500 90px Georgia, serif';
+        g.font = '600 82px system-ui, sans-serif';
         g.fillText('Bewerbungsunterlagen', w / 2, h / 2);
       }),
       transparent: true,
@@ -249,20 +272,20 @@
     wallTitle.rotation.y = Math.PI;
     scene.add(wallTitle);
 
-    const titleRule = new THREE.Mesh(new THREE.BoxGeometry(11.8, .024, .04), champagne);
+    const titleRule = new THREE.Mesh(new THREE.BoxGeometry(11.8, .024, .04), documentTrim);
     titleRule.position.set(0, 3.99, documentWallZ - .13);
     scene.add(titleRule);
 
     const slatGeometry = new THREE.BoxGeometry(.082, H, .12);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 8; i++) {
-        const slat = new THREE.Mesh(slatGeometry, wood);
+        const slat = new THREE.Mesh(slatGeometry, slatMaterial);
         slat.position.set(side * (6.25 + i * .21), H / 2, documentWallZ - .16);
         scene.add(slat);
       }
     }
 
-    const wallWash = new THREE.PointLight(0xffe2b4, 36, 16, 1.6);
+    const wallWash = new THREE.PointLight(0xffc694, 28, 16, 1.6);
     wallWash.position.set(0, 4.5, documentWallZ - 4.2);
     scene.add(wallWash);
 
@@ -274,7 +297,7 @@
       group.rotation.y = Math.PI;
       scene.add(group);
 
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.84, 2.45, .13), champagne);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.84, 2.45, .13), documentTrim);
       frame.position.y = documentY;
       group.add(frame);
       const mount = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.36), matBoard);
@@ -352,6 +375,7 @@
     function releasePointer() {
       keys.clear();
       drag = undefined;
+      resetMovePad();
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     }
 
@@ -373,31 +397,38 @@
     }
 
     canvas.addEventListener('pointerdown', event => {
-      if (!ui.isRoom() || isTouch || event.button !== 0) return;
+      if (!ui.isRoom() || drag || event.button !== 0) return;
+      const touch = event.pointerType === 'touch';
+      if (touch) document.body.classList.add('touch-on');
       ui.closeOverview();
       focusCanvas();
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, touch };
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener('pointermove', event => {
       if (locked || drag?.id !== event.pointerId) return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
-      if (dx || dy) {
-        aim(dx, dy);
-        drag = { id: drag.id, x: event.clientX, y: event.clientY, moved: true };
-      }
+      if ((!dx && !dy) || (drag.touch && !drag.moved && Math.hypot(dx, dy) < 6)) return;
+      aim(dx, dy);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      drag.moved = true;
     });
     canvas.addEventListener('pointerup', event => {
       if (drag?.id !== event.pointerId) return;
-      const clicked = !drag.moved;
+      const { moved, touch } = drag;
       drag = undefined;
-      if (!clicked) return;
+      if (moved) return;
       const exhibit = documentAt(event);
       if (exhibit) ui.openExhibit(exhibit);
-      else if (!locked) lockPointer();
+      else if (!touch && !locked) lockPointer();
     });
-    canvas.addEventListener('pointercancel', () => { drag = undefined; });
+    function endDrag(event) {
+      if (drag?.id === event.pointerId) drag = undefined;
+    }
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
     document.addEventListener('mousemove', event => {
       if (locked && ui.isRoom()) aim(event.movementX, event.movementY);
     });
@@ -440,7 +471,11 @@
       }
     });
     window.addEventListener('keyup', event => keys.delete(event.code));
-    window.addEventListener('blur', () => keys.clear());
+    window.addEventListener('blur', () => {
+      keys.clear();
+      drag = undefined;
+      resetMovePad();
+    });
 
     function teleport(index) {
       const ex = exhibits[index];
@@ -465,24 +500,44 @@
     }
 
     /* ---------- Touch ---------- */
-    const isTouch = matchMedia('(pointer: coarse)').matches;
-    if (isTouch) document.body.classList.add('touch-on');
-    const touchMove = { x: 0, y: 0 }, touchLook = { x: 0, y: 0 };
-    function pad(el, out) {
-      const knob = el.querySelector('i'); let id = null;
-      const set = (e) => {
-        const r = el.getBoundingClientRect();
-        let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
-        const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-        out.x = dx; out.y = dy; knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`;
-      };
-      el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); set(e); });
-      el.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
-      const end = () => { id = null; out.x = out.y = 0; knob.style.transform = ''; };
-      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch-on');
+    const touchMove = { x: 0, y: 0 };
+    const movePad = document.getElementById('padMove');
+    const moveKnob = movePad.querySelector('i');
+    let movePointer = null;
+
+    function updateMovePad(event) {
+      const bounds = movePad.getBoundingClientRect();
+      const radius = bounds.width / 2;
+      const x = (event.clientX - bounds.left - radius) / radius;
+      const y = (event.clientY - bounds.top - radius) / radius;
+      const scale = Math.max(1, Math.hypot(x, y));
+      touchMove.x = x / scale;
+      touchMove.y = y / scale;
+      moveKnob.style.transform = `translate(${touchMove.x * radius * .55}px, ${touchMove.y * radius * .55}px)`;
     }
-    pad(document.getElementById('padMove'), touchMove);
-    pad(document.getElementById('padLook'), touchLook);
+
+    function resetMovePad() {
+      movePointer = null;
+      touchMove.x = touchMove.y = 0;
+      moveKnob.style.transform = '';
+    }
+
+    movePad.addEventListener('pointerdown', event => {
+      if (movePointer !== null || event.button !== 0 || !ui.isRoom() || ui.isOverview()) return;
+      movePointer = event.pointerId;
+      movePad.setPointerCapture(movePointer);
+      updateMovePad(event);
+    });
+    movePad.addEventListener('pointermove', event => {
+      if (event.pointerId === movePointer) updateMovePad(event);
+    });
+    function endMove(event) {
+      if (event.pointerId === movePointer) resetMovePad();
+    }
+    movePad.addEventListener('pointerup', endMove);
+    movePad.addEventListener('pointercancel', endMove);
+    movePad.addEventListener('lostpointercapture', endMove);
     const tact = document.getElementById('tact');
     tact.onclick = () => { if (current) ui.openExhibit(current.data); };
 
@@ -549,8 +604,6 @@
         const k = code => keys.has(code);
         const turn = (k('ArrowLeft') ? 1 : 0) - (k('ArrowRight') ? 1 : 0);
         player.yaw += turn * 2.2 * dt;
-        player.yaw -= touchLook.x * 2.4 * dt;
-        player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - touchLook.y * 1.6 * dt));
 
         let forward = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0) - touchMove.y;
         let sideways = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + touchMove.x;
