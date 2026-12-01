@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Super High · Game Over</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="menu-screen gameover">
+    <audio id="menu-music" src="assets/music/menu.mp3" loop preload="auto" data-autoplay></audio>
+    <main class="menu-panel">
+        <p class="eyebrow">Game over</p>
+        <h1>Vorsicht <span>Mischkonsum</span></h1>
+        <p>Du hast vier Items gesammelt. Im nächsten Lauf kannst du die Items überspringen oder umlaufen.</p>
+        <div class="actions">
+            <a class="button primary" href="game.html">Erneut spielen <span aria-hidden="true">↗</span></a>
+            <a class="button secondary" href="index.html">Zum Menü</a>
+            <button class="button secondary" id="menu-sound" type="button" aria-pressed="false">Musik abspielen</button>
+        </div>
+    </main>
+    <script src="menu.js"></script>
+</body>
+</html>

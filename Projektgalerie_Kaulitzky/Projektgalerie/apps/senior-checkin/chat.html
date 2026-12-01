@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Chat – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--bg:#f4f1f8;--surface:#fefcff;--ink:#1e1a2e;--soft:#635d78;--line:#ddd8ea;--accent:#6c47d4;--as:#ede8fb;--ok:#2d7a4f;--oks:#dff2e9;--warn:#854f0b;--warns:#faeeda;--err:#a32d2d;--errs:#fcebeb;--wa-bg:#e8e2f4;--wa-out:#d4f5c4;--wa-in:#fff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100vh;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;}
+
+/* Nav */
+body{padding-top:62px;}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:rgba(244,241,248,.95);backdrop-filter:blur(8px);position:fixed;top:0;left:0;right:0;z-index:100;transition:padding .25s,box-shadow .25s;}
+.nav.shrunk{padding-top:8px;padding-bottom:8px;box-shadow:0 2px 12px rgba(108,71,212,.1);}
+.logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);}
+.logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.nav-right{display:flex;align-items:center;gap:10px;}
+.nav-user{font-size:13px;color:var(--soft);}
+.nav-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--soft);text-decoration:none;font-size:17px;transition:background .15s;border:1.5px solid var(--line);}
+.nav-icon:hover{background:var(--bg);color:var(--ink);}
+.nav-icon.active{background:var(--as);color:var(--accent);border-color:var(--as);}
+.nav-btn{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;color:var(--soft);cursor:pointer;font-family:inherit;}
+.nav-btn:hover{background:var(--bg);color:var(--ink);}
+
+/* ── SENIOR MODE (full-width single chat) ── */
+.shell-senior{height:calc(100vh - 62px);display:flex;flex-direction:column;max-width:720px;margin:0 auto;}
+
+/* ── CAREGIVER MODE (split: sidebar + chat window) ── */
+.shell-caregiver{height:calc(100vh - 62px);display:grid;grid-template-columns:240px 1fr;}
+
+/* Sidebar */
+.sidebar{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);flex-shrink:0;}
+.sidebar-head h2{font-family:'Fraunces',serif;font-size:16px;font-weight:500;margin:0;}
+.sidebar-head p{font-size:11px;color:var(--soft);margin:3px 0 0;}
+.sidebar-list{flex:1;overflow-y:auto;}
+.sidebar-item{padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center;transition:background .1s;}
+.sidebar-item:hover{background:var(--bg);}
+.sidebar-item.active{background:var(--as);}
+.sidebar-avatar{width:38px;height:38px;border-radius:50%;background:var(--as);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:14px;font-weight:500;flex-shrink:0;}
+.sidebar-item.active .sidebar-avatar{background:var(--accent);color:#fff;}
+.sidebar-meta{min-width:0;flex:1;}
+.sidebar-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sidebar-preview{font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+.sidebar-empty{padding:40px 16px;text-align:center;color:var(--soft);font-size:13px;line-height:1.6;}
+.sidebar-empty a{color:var(--accent);text-decoration:none;font-weight:500;}
+.sidebar-section{padding:8px 16px 4px;font-size:10px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;border-top:1px solid var(--line);margin-top:4px}
+.sidebar-item.alarm-item .sidebar-avatar{background:var(--errs);color:var(--err);}
+.sidebar-item.alarm-item.active .sidebar-avatar{background:var(--err);color:#fff;}
+
+/* Chat window (shared) */
+.chat-window{display:flex;flex-direction:column;overflow:hidden;background:var(--wa-bg);background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.2) 0%,transparent 50%);}
+
+/* Chat header */
+.chat-head{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.chat-avatar{width:42px;height:42px;border-radius:50%;background:var(--as);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:17px;font-weight:500;flex-shrink:0;}
+#s-head .chat-avatar{background:var(--accent);font-size:20px;}
+.chat-info .cname{font-size:15px;font-weight:500;}
+.chat-info .csub{font-size:12px;color:var(--soft);margin-top:2px;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:4px;}
+
+/* Messages */
+.chat-body{flex:1;min-height:0;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:8px;}
+
+.bubble-wrap{display:flex;flex-direction:column;}
+.bubble-wrap.out{align-items:flex-end;}
+.bubble-wrap.in{align-items:flex-start;}
+.bubble-wrap.self{align-items:flex-end;}
+
+.bubble{max-width:78%;padding:9px 13px;border-radius:12px;font-size:14px;line-height:1.5;word-wrap:break-word;}
+.bubble-wrap.out .bubble{background:var(--surface);border-bottom-right-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.bubble-wrap.in .bubble{background:var(--wa-in);border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.bubble-wrap.self .bubble{background:var(--wa-out);border-bottom-right-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.bubble .ts{display:block;font-size:10px;color:var(--soft);margin-top:4px;text-align:right;opacity:.7;}
+.bubble-label{font-size:10px;color:var(--soft);margin-bottom:3px;padding:0 4px;}
+.bubble.check{background:#e8f0fe;border-left:3px solid #3b5bdb;}
+.bubble.reminder{background:var(--warns);border-left:3px solid var(--warn);}
+.bubble.hilfe{background:var(--errs);border-left:3px solid var(--err);}
+.bubble.ok-response{background:var(--oks);border-left:3px solid var(--ok);}
+
+.day-sep{text-align:center;font-size:11px;color:var(--soft);margin:6px 0;display:flex;align-items:center;gap:10px;}
+.day-sep::before,.day-sep::after{content:'';flex:1;height:1px;background:var(--line);opacity:.5;}
+
+/* Empty state (caregiver: no senior selected) */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--soft);text-align:center;padding:40px;}
+.empty-state .icon{font-size:40px;margin-bottom:16px;}
+.empty-state h3{font-family:'Fraunces',serif;font-weight:500;color:var(--ink);margin:0 0 8px;font-size:20px;}
+.empty-state p{font-size:13px;line-height:1.6;margin:0;}
+
+/* Pending actions */
+.pending-bar{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;flex-shrink:0;}
+.pending-label{font-size:12px;color:var(--soft);margin-bottom:8px;font-weight:500;}
+.pending-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.btn-yes{background:var(--oks);color:var(--ok);border:1.5px solid rgba(45,122,79,.2);border-radius:10px;padding:10px 18px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;flex:1;min-width:120px;transition:opacity .15s;}
+.btn-yes:hover{opacity:.8;}
+.btn-no{background:var(--errs);color:var(--err);border:1.5px solid rgba(163,45,45,.2);border-radius:10px;padding:10px 18px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;flex:1;min-width:120px;transition:opacity .15s;}
+.btn-no:hover{opacity:.8;}
+.btn-hilfe{background:#fff0f0;color:#c0392b;border:1.5px solid rgba(192,57,43,.2);border-radius:10px;padding:10px 14px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;}
+.btn-hilfe:hover{background:#fce4e4;}
+
+/* Compose bar */
+.compose-bar{background:var(--surface);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0;}
+.compose-input{flex:1;padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;font-family:inherit;font-size:14px;background:var(--bg);color:var(--ink);resize:none;outline:none;max-height:120px;overflow-y:auto;}
+.compose-input:focus{border-color:var(--accent);}
+.btn-send{width:40px;height:40px;background:var(--accent);color:#fff;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .15s;flex-shrink:0;}
+.btn-send:hover{background:#5a38b8;}
+.btn-send:disabled{opacity:.4;cursor:not-allowed;}
+
+.loading{text-align:center;padding:40px;color:var(--soft);font-size:14px;}
+
+@media(max-width:600px){
+  .shell-caregiver{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+}
+@media(max-width:480px){
+  .nav{padding:12px 14px;}
+}
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body class="conversation-page">
+
+<div class="nav" id="nav">
+  <a class="logo" href="dashboard.html"><div class="logo-icon" aria-hidden="true">🩵</div>Daily Care Assistant</a>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-user"></span>
+    <a href="chat.html" class="nav-icon active" title="Chat">💬</a>
+    <a href="settings.html" class="nav-icon" title="Einstellungen">⚙️</a>
+    <button class="nav-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+
+<!-- SENIOR MODE -->
+<div class="shell-senior" id="shell-senior" style="display:none">
+  <div class="chat-head" id="s-head" style="display:none">
+    <div class="chat-avatar" id="s-avatar">?</div>
+    <div class="chat-info">
+      <div class="cname" id="s-name">–</div>
+      <div class="csub"><span class="status-dot"></span>Mein Daily Check</div>
+    </div>
+  </div>
+  <div class="chat-body" id="s-body">
+    <div class="loading">Nachrichten werden geladen…</div>
+  </div>
+  <div id="s-pending" style="display:none" class="pending-bar">
+    <div class="pending-label" id="s-pending-label">Bitte antworten:</div>
+    <div class="pending-actions" id="s-pending-actions"></div>
+  </div>
+  <div class="compose-bar">
+    <textarea class="compose-input" id="s-compose" placeholder="Nachricht schreiben…" rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="btn-send" id="s-btn-send" onclick="sendMessage()" title="Senden">➤</button>
+  </div>
+</div>
+
+<!-- CAREGIVER MODE -->
+<div class="shell-caregiver" id="shell-caregiver" style="display:none">
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <h2>Meine Bedürftigen</h2>
+      <p>Wähle einen Kontakt</p>
+    </div>
+    <div class="sidebar-list" id="c-list">
+      <div class="loading">Laden…</div>
+    </div>
+  </div>
+  <div class="chat-window" id="c-window">
+    <div class="empty-state">
+      <div class="icon">💬</div>
+      <h3>Gespräch auswählen</h3>
+      <p>Wähle links eine Bedürftige Person<br/>um den Chatverlauf zu sehen.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let seniorData  = null;
+let pollTimer   = null;
+
+// Nav scroll shrink
+(function(){let py=0,shrunk=false,raf=false;const n=document.getElementById('nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+async function logout(){
+  if(typeof window.dcaUnsubscribeBeforeLogout==='function') await window.dcaUnsubscribeBeforeLogout();
+  await fetch('/api/auth/logout',{method:'POST'});
+  location.replace('login.html');
+}
+
+// ── Auth ─────────────────────────────────────────────
+fetch('/api/auth/me').then(r=>{
+  if(!r.ok) return location.replace('login.html');
+  return r.json();
+}).then(async u=>{
+  if(!u) return;
+  currentUser = u;
+  document.getElementById('nav-user').textContent = u.display_name||u.email;
+
+  if(u.seniorId){
+    // Check if user also has own seniors → if yes, use caregiver view
+    let ownSeniors = [];
+    try{ ownSeniors = await fetch('/api/seniors').then(r=>r.json()); }catch(e){}
+
+    if(ownSeniors.length > 0){
+      // Both: show caregiver view with personal chat in sidebar
+      caregiverData.seniors = ownSeniors;
+      document.getElementById('shell-caregiver').style.display = 'grid';
+      await loadSeniorData(); // prefetch personal chat
+      await loadCaregiverChat();
+      pollTimer = setInterval(async()=>{ await loadSeniorData(); await loadCaregiverChat(); }, 15000);
+    } else {
+      // Pure senior: full-width personal chat
+      document.getElementById('shell-senior').style.display = 'flex';
+      loadSeniorChat();
+      pollTimer = setInterval(loadSeniorChat, 30000);
+    }
+  } else {
+    document.getElementById('shell-caregiver').style.display = 'grid';
+    loadCaregiverChat();
+    pollTimer = setInterval(loadCaregiverChat, 10000);
+  }
+}).catch(()=>location.replace('login.html'));
+
+// ════════════════════════════════════════════════════
+// SENIOR MODE
+// ════════════════════════════════════════════════════
+
+// Nur Daten laden, kein Rendern (für combined mode)
+async function loadSeniorData(){
+  try{
+    const r = await fetch('/api/senior/me');
+    if(!r.ok) return;
+    seniorData = await r.json();
+    if(selectedSenior === '__self__') renderSelfWindow();
+  }catch(e){}
+}
+
+async function loadSeniorChat(){
+  await loadSeniorData();
+  if(seniorData) renderSeniorChat();
+}
+
+function fmt(ts){ return new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDate(ts){ return new Date(ts).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}); }
+
+function kindLabel(kind){
+  return {'check':'Daily Check-in','reminder':'Erinnerung','alert':'Alarm','verification':'Verifizierung',
+    'info':'Info','senior_message':'Deine Nachricht','incoming':'Deine Antwort (WhatsApp)',
+    'reminder_response':'Erinnerungsantwort','hilfe':'Hilferuf','answer':'Antwort'}[kind]||kind;
+}
+
+function renderSeniorChat(){
+  const {senior, messages, pendingCheck, pendingReminders} = seniorData;
+  const head = document.getElementById('s-head');
+  head.style.display = 'flex';
+  document.getElementById('s-avatar').textContent = '🩵';
+  document.getElementById('s-name').textContent = 'Daily Care Assistant';
+
+  const body = document.getElementById('s-body');
+  const wasAtBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+  body.innerHTML = '';
+  if(!messages.length){
+    body.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--soft);font-size:14px"><p>Noch keine Nachrichten.<br/>Dein erster Daily Check-in wird automatisch gesendet.</p></div>';
+  } else {
+    let lastDay = '';
+    messages.forEach(m=>{
+      const day = new Date(m.ts).toLocaleDateString('de-DE');
+      if(day !== lastDay){ const sep=document.createElement('div');sep.className='day-sep';sep.textContent=fmtDate(m.ts);body.appendChild(sep);lastDay=day; }
+      body.appendChild(buildSeniorBubble(m));
+    });
+  }
+  if(wasAtBottom || !messages.length || seniorData._firstLoad){ body.scrollTop=body.scrollHeight; seniorData._firstLoad=false; }
+  renderPendingBar(pendingCheck, pendingReminders);
+}
+
+function buildSeniorBubble(m){
+  const wrap = document.createElement('div');
+  const isOut=m.direction==='out', isSelf=m.direction==='senior';
+  wrap.className = 'bubble-wrap '+(isOut?'out':isSelf?'self':'in');
+  const lbl=document.createElement('div'); lbl.className='bubble-label';
+  lbl.textContent = isOut ? kindLabel(m.kind) : (isSelf ? 'Du (App)' : 'Du (WhatsApp)');
+  wrap.appendChild(lbl);
+  const b=document.createElement('div'); b.className='bubble';
+  if(m.kind==='check') b.classList.add('check');
+  else if(m.kind==='reminder') b.classList.add('reminder');
+  else if(m.kind==='hilfe') b.classList.add('hilfe');
+  else if(m.kind==='incoming'&&m.body.toLowerCase().startsWith('ja')) b.classList.add('ok-response');
+  b.textContent=m.body;
+  const ts=document.createElement('span'); ts.className='ts'; ts.textContent=fmt(m.ts); b.appendChild(ts);
+  wrap.appendChild(b); return wrap;
+}
+
+function renderPendingBar(pendingCheck, pendingReminders){
+  const bar=document.getElementById('s-pending');
+  const label=document.getElementById('s-pending-label');
+  const actions=document.getElementById('s-pending-actions');
+  actions.innerHTML='';
+  const hasCheck=!!pendingCheck, hasRem=pendingReminders&&pendingReminders.length>0;
+  if(!hasCheck&&!hasRem){
+    bar.style.display='flex'; bar.style.justifyContent='flex-start'; label.style.display='none';
+    const yes=document.createElement('button'); yes.className='btn-yes'; yes.textContent='✅ Ja, alles gut'; yes.onclick=()=>reply('yes',null,null); actions.appendChild(yes);
+    const no=document.createElement('button'); no.className='btn-no'; no.textContent='❌ Nein'; no.onclick=()=>reply('no',null,null); actions.appendChild(no);
+    const btn=document.createElement('button'); btn.className='btn-hilfe'; btn.textContent='🆘 Hilfe'; btn.onclick=sendHilfe; actions.appendChild(btn);
+    return;
+  }
+  bar.style.display='block'; label.style.display='block';
+  if(hasCheck){
+    label.textContent='🔔 Daily Check-in wartet auf Deine Antwort:';
+    const yes=document.createElement('button'); yes.className='btn-yes'; yes.textContent='✅ Ja, alles gut'; yes.onclick=()=>reply('yes',pendingCheck.id,null);
+    const no=document.createElement('button'); no.className='btn-no'; no.textContent='❌ Nein, Hilfe'; no.onclick=()=>reply('no',pendingCheck.id,null);
+    actions.appendChild(yes); actions.appendChild(no);
+  } else {
+    const rem=pendingReminders[0];
+    label.textContent=`⏰ Erinnerung: ${rem.rem_message}`;
+    const yes=document.createElement('button'); yes.className='btn-yes'; yes.textContent='✅ Erledigt'; yes.onclick=()=>reply('yes',null,rem.id);
+    const no=document.createElement('button'); no.className='btn-no'; no.textContent='⏰ Später'; no.onclick=()=>reply('no',null,rem.id);
+    actions.appendChild(yes); actions.appendChild(no);
+  }
+  const hilfe=document.createElement('button'); hilfe.className='btn-hilfe'; hilfe.textContent='🆘 Hilfe'; hilfe.onclick=sendHilfe; actions.appendChild(hilfe);
+}
+
+async function reply(answer, eventId, reminderId){
+  const body={answer}; if(eventId) body.eventId=eventId; if(reminderId) body.reminderId=reminderId;
+  const btn=answer==='yes'?document.querySelector('.btn-yes'):document.querySelector('.btn-no');
+  if(btn){btn.disabled=true;btn.textContent='…';}
+  try{ const r=await fetch('/api/senior/me/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); if(r.ok) await loadSeniorChat(); }catch(e){}
+}
+
+async function sendHilfe(){
+  const btn=document.querySelector('.btn-hilfe'); if(btn){btn.disabled=true;btn.textContent='Wird gesendet…';}
+  try{ const r=await fetch('/api/senior/me/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answer:'hilfe'})}); if(r.ok) await loadSeniorChat(); }catch(e){}
+  if(btn){btn.disabled=false;btn.textContent='🆘 Hilfe senden';}
+}
+
+async function sendMessage(){
+  const input=document.getElementById('s-compose'); const text=input.value.trim(); if(!text) return;
+  const btn=document.getElementById('s-btn-send'); btn.disabled=true;
+  try{ const r=await fetch('/api/senior/me/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:text})}); if(r.ok){input.value='';input.style.height='';await loadSeniorChat();} }catch(e){}
+  btn.disabled=false;
+}
+
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+
+// ════════════════════════════════════════════════════
+// CAREGIVER MODE
+// ════════════════════════════════════════════════════
+let caregiverData = { seniors:[], messages:[], contacts:{} };
+let selectedSenior = null; // '__self__' | senior-object | null
+
+async function loadCaregiverChat(){
+  try{
+    const [seniors, messages, contacts] = await Promise.all([
+      fetch('/api/seniors').then(r=>r.json()),
+      fetch('/api/messages').then(r=>r.json()),
+      fetch('/api/contacts').then(r=>r.json()),
+    ]);
+    caregiverData = {seniors, messages, contacts};
+
+    // Ersten Kontakt automatisch öffnen wenn noch keiner gewählt ist
+    if(!selectedSenior && seniors.length > 0){
+      selectedSenior = seniors[0];
+    }
+
+    renderCaregiverSidebar();
+
+    if(selectedSenior === '__self__'){
+      renderSelfWindow();
+    } else if(selectedSenior && selectedSenior._alarmInbox){
+      const notifs = await fetch('/api/my-notifications?seniorId='+selectedSenior.id).then(r=>r.json());
+      renderAlarmInbox(selectedSenior, notifs);
+    } else if(selectedSenior){
+      const msgs = messages.filter(m=>m.phone===selectedSenior.senior_phone);
+      renderCaregiverWindow(selectedSenior, msgs);
+    }
+  }catch(e){ console.error('loadCaregiverChat:', e); }
+}
+
+function renderCaregiverSidebar(){
+  const list = document.getElementById('c-list');
+  const {seniors, messages} = caregiverData;
+  const byPhone={};
+  for(const m of messages){ if(!byPhone[m.phone]) byPhone[m.phone]=[]; byPhone[m.phone].push(m); }
+
+  let html = '';
+
+  // "Mein Daily Check" oben wenn User auch Senior ist
+  if(currentUser && currentUser.seniorId){
+    const isSelfActive = selectedSenior === '__self__';
+    const selfPreview = seniorData && seniorData.messages && seniorData.messages.length
+      ? seniorData.messages[seniorData.messages.length-1].body.substring(0,38)
+      : 'Mein Daily Check';
+    html += `<div class="sidebar-item${isSelfActive?' active':''}" onclick="selectSenior('__self__')">
+      <div class="sidebar-avatar" style="background:var(--accent);color:#fff;font-size:18px">🩵</div>
+      <div class="sidebar-meta">
+        <div class="sidebar-name">Mein Daily Check</div>
+        <div class="sidebar-preview">${esc(selfPreview)}</div>
+      </div>
+    </div>`;
+    if(seniors.length) html += `<div style="padding:8px 16px 4px;font-size:10px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;border-top:1px solid var(--line);margin-top:4px">Meine Bedürftigen</div>`;
+  }
+
+  if(!seniors.length && !(currentUser && currentUser.seniorId)){
+    list.innerHTML='<div class="sidebar-empty">Noch keine Bedürftigen.<br/><br/><a href="add.html">Jetzt eintragen →</a></div>';
+    return;
+  }
+
+  html += seniors.map(s=>{
+    const ini = s.name.split(' ').map(p=>p[0]).join('').toUpperCase().slice(0,2);
+    const msgs = byPhone[s.senior_phone]||[];
+    const last = msgs[0];
+    const isActive = selectedSenior && selectedSenior !== '__self__' && !selectedSenior._alarmInbox && selectedSenior.id===s.id;
+    const preview = last ? last.body.substring(0,38)+(last.body.length>38?'…':'') : 'Noch keine Nachrichten';
+    return `<div class="sidebar-item${isActive?' active':''}" onclick="selectSenior('${s.id}')">
+      <div class="sidebar-avatar">${ini}</div>
+      <div class="sidebar-meta">
+        <div class="sidebar-name">${esc(s.name)}</div>
+        <div class="sidebar-preview">${esc(preview)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── Zweite Sektion: Familienbenachrichtigungen ───────────────────────────
+  if(seniors.length && currentUser && currentUser.phone){
+    html += `<div class="sidebar-section">Familienbenachrichtigungen</div>`;
+    html += seniors.map(s=>{
+      const isActive = selectedSenior && selectedSenior._alarmInbox && selectedSenior.id===s.id;
+      // Letzte Alarm-Nachricht an den eingeloggten User für diesen Senior
+      const alarmMsgs = caregiverData.messages.filter(m=>
+        m.phone===currentUser.phone && m.direction==='out' &&
+        (m.kind==='alert'||m.kind==='info') && m.senior_id===s.id
+      );
+      const lastAlarm = alarmMsgs.length ? alarmMsgs[alarmMsgs.length-1] : null;
+      const preview = lastAlarm ? lastAlarm.body.substring(0,38)+(lastAlarm.body.length>38?'…':'') : 'Keine Benachrichtigungen';
+      return `<div class="sidebar-item alarm-item${isActive?' active':''}" onclick="selectAlarmInbox('${s.id}')">
+        <div class="sidebar-avatar">🔔</div>
+        <div class="sidebar-meta">
+          <div class="sidebar-name">${esc(s.name)} – Alarme</div>
+          <div class="sidebar-preview">${esc(preview)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  list.innerHTML = html;
+}
+
+function renderAlarmInbox(senior, notifs){
+  const win = document.getElementById('c-window');
+  const ini = senior.name.split(' ').map(p=>p[0]).join('').toUpperCase().slice(0,2);
+  let lastDay='';
+  const bubbles = notifs.map(m=>{
+    const day = new Date(m.ts).toLocaleDateString('de-DE');
+    let sep='';
+    if(day!==lastDay){ lastDay=day; sep=`<div class="day-sep">${fmtDate(m.ts)}</div>`; }
+    const kindCls = m.kind==='alert'?'hilfe':'';
+    const time = new Date(m.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    return sep+`<div class="bubble-wrap out">
+      <div class="bubble-label">System</div>
+      <div class="bubble ${kindCls}">${esc(m.body)}<span class="ts">${time}</span></div>
+    </div>`;
+  }).join('');
+
+  win.innerHTML = `
+    <div class="chat-head">
+      <div class="chat-avatar" style="background:var(--errs);color:var(--err);font-size:20px">🔔</div>
+      <div class="chat-info">
+        <div class="cname">${esc(senior.name)}</div>
+        <div class="csub">Familienbenachrichtigungen</div>
+      </div>
+    </div>
+    <div class="chat-body" id="c-body">${bubbles||'<div style="text-align:center;padding:60px 20px;color:var(--soft);font-size:13px">Noch keine Benachrichtigungen</div>'}</div>
+  `;
+  const body=document.getElementById('c-body');
+  if(body) body.scrollTop=body.scrollHeight;
+}
+
+function selectSenior(id){
+  if(id === '__self__'){
+    selectedSenior = '__self__';
+    renderSelfWindow();
+    renderCaregiverSidebar();
+    return;
+  }
+  selectedSenior = caregiverData.seniors.find(s=>s.id===id)||null;
+  if(!selectedSenior) return;
+  renderCaregiverSidebar();
+  const msgs = caregiverData.messages.filter(m=>m.phone===selectedSenior.senior_phone);
+  renderCaregiverWindow(selectedSenior, msgs);
+}
+
+async function selectAlarmInbox(seniorId){
+  const senior = caregiverData.seniors.find(s=>s.id===seniorId);
+  if(!senior) return;
+  selectedSenior = {...senior, _alarmInbox: true};
+  renderCaregiverSidebar();
+  try{
+    const notifs = await fetch('/api/my-notifications?seniorId='+seniorId).then(r=>r.json());
+    renderAlarmInbox(selectedSenior, notifs);
+  }catch(e){ console.error('selectAlarmInbox:', e); }
+}
+
+// Persönlicher Chat in der Caregiver-Sidebar
+function renderSelfWindow(){
+  if(!seniorData) return;
+  const {messages, pendingCheck, pendingReminders} = seniorData;
+  const win = document.getElementById('c-window');
+  let lastDay='';
+  const bubbles = messages.map(m=>{
+    const day = new Date(m.ts).toLocaleDateString('de-DE');
+    let sep='';
+    if(day!==lastDay){ lastDay=day; sep=`<div class="day-sep">${fmtDate(m.ts)}</div>`; }
+    const isOut=m.direction==='out', isSelf=m.direction==='senior';
+    const wrapCls=isOut?'out':isSelf?'self':'in';
+    const kindCls=m.kind==='check'?'check':m.kind==='reminder'?'reminder':m.kind==='hilfe'?'hilfe':
+      (isSelf&&m.body.toLowerCase().startsWith('ja'))?'ok-response':'';
+    const lbl=isOut?kindLabel(m.kind):(isSelf?'Du (App)':'Du (WhatsApp)');
+    return sep+`<div class="bubble-wrap ${wrapCls}">
+      <div class="bubble-label">${lbl}</div>
+      <div class="bubble ${kindCls}">${esc(m.body)}<span class="ts">${fmt(m.ts)}</span></div>
+    </div>`;
+  }).join('');
+
+  const hasCheck=!!pendingCheck, hasRem=pendingReminders&&pendingReminders.length>0;
+  let pendingHtml='';
+  if(hasCheck||hasRem){
+    let acts='';
+    if(hasCheck){
+      acts=`<div class="pending-label">🔔 Daily Check-in wartet auf Deine Antwort:</div>
+        <div class="pending-actions">
+          <button class="btn-yes" onclick="selfReply('yes','${pendingCheck.id}',null)">✅ Ja, alles gut</button>
+          <button class="btn-no" onclick="selfReply('no','${pendingCheck.id}',null)">❌ Nein, Hilfe</button>
+          <button class="btn-hilfe" onclick="selfHilfe()">🆘 Hilfe</button>
+        </div>`;
+    } else {
+      const rem=pendingReminders[0];
+      acts=`<div class="pending-label">⏰ Erinnerung: ${esc(rem.rem_message)}</div>
+        <div class="pending-actions">
+          <button class="btn-yes" onclick="selfReply('yes',null,'${rem.id}')">✅ Erledigt</button>
+          <button class="btn-no" onclick="selfReply('no',null,'${rem.id}')">⏰ Später</button>
+          <button class="btn-hilfe" onclick="selfHilfe()">🆘 Hilfe</button>
+        </div>`;
+    }
+    pendingHtml=`<div class="pending-bar">${acts}</div>`;
+  } else {
+    pendingHtml=`<div class="pending-bar" style="display:flex"><div class="pending-actions">
+      <button class="btn-yes" onclick="selfReply('yes',null,null)">✅ Ja, alles gut</button>
+      <button class="btn-no" onclick="selfReply('no',null,null)">❌ Nein</button>
+      <button class="btn-hilfe" onclick="selfHilfe()">🆘 Hilfe</button>
+    </div></div>`;
+  }
+
+  win.innerHTML=`
+    <div class="chat-head">
+      <div class="chat-avatar" style="background:var(--accent);font-size:20px">🩵</div>
+      <div class="chat-info">
+        <div class="cname">Daily Care Assistant</div>
+        <div class="csub"><span class="status-dot"></span>Mein Daily Check</div>
+      </div>
+    </div>
+    <div class="chat-body" id="self-body">${bubbles||'<div style="text-align:center;padding:60px 20px;color:var(--soft);font-size:13px">Noch keine Nachrichten</div>'}</div>
+    ${pendingHtml}
+    <div class="compose-bar">
+      <textarea class="compose-input" id="self-compose" placeholder="Nachricht schreiben…" rows="1"
+        onkeydown="selfKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="btn-send" onclick="selfSend()" title="Senden">➤</button>
+    </div>`;
+  const b=document.getElementById('self-body'); if(b) b.scrollTop=b.scrollHeight;
+}
+
+async function selfReply(answer,eventId,reminderId){
+  const body={answer};
+  if(eventId&&eventId!=='null') body.eventId=eventId;
+  if(reminderId&&reminderId!=='null') body.reminderId=reminderId;
+  try{ const r=await fetch('/api/senior/me/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); if(r.ok) await loadSeniorData(); }catch(e){}
+}
+async function selfHilfe(){
+  try{ const r=await fetch('/api/senior/me/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answer:'hilfe'})}); if(r.ok) await loadSeniorData(); }catch(e){}
+}
+async function selfSend(){
+  const inp=document.getElementById('self-compose'); if(!inp) return;
+  const text=inp.value.trim(); if(!text) return;
+  try{ const r=await fetch('/api/senior/me/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:text})}); if(r.ok){inp.value='';inp.style.height='';await loadSeniorData();} }catch(e){}
+}
+function selfKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();selfSend();} }
+
+function renderCaregiverWindow(senior, messages){
+  const win = document.getElementById('c-window');
+  const ini = senior.name.split(' ').map(p=>p[0]).join('').toUpperCase().slice(0,2);
+  const chrono = [...messages].reverse();
+  let lastDay='';
+  const bubbles = chrono.map(m=>{
+    const day = new Date(m.ts).toLocaleDateString('de-DE');
+    let sep='';
+    if(day!==lastDay){ lastDay=day; sep=`<div class="day-sep">${day}</div>`; }
+    const isSeniorMsg = m.direction==='in'||m.direction==='senior';
+    const wrapCls = isSeniorMsg ? 'self' : 'out';
+    const kindCls = m.kind==='check'?'check':m.kind==='reminder'?'reminder':m.kind==='hilfe'?'hilfe':
+      (isSeniorMsg&&m.body.toLowerCase().startsWith('ja'))?'ok-response':'';
+    const lbl = isSeniorMsg
+      ? (m.direction==='senior'?`${esc(senior.name)} (App)`:`${esc(senior.name)} (WhatsApp)`)
+      : kindLabel(m.kind);
+    const time = new Date(m.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    return sep+`<div class="bubble-wrap ${wrapCls}">
+      <div class="bubble-label">${lbl}</div>
+      <div class="bubble ${kindCls}">${esc(m.body)}<span class="ts">${time}</span></div>
+    </div>`;
+  }).join('');
+
+  win.innerHTML = `
+    <div class="chat-head">
+      <div class="chat-avatar">${ini}</div>
+      <div class="chat-info">
+        <div class="cname">${esc(senior.name)}</div>
+        <div class="csub"><span class="status-dot"></span>Daily Check Verlauf</div>
+      </div>
+    </div>
+    <div class="chat-body" id="c-body">${bubbles||'<div style="text-align:center;padding:60px 20px;color:var(--soft);font-size:13px">Noch keine Nachrichten</div>'}</div>
+  `;
+  const body=document.getElementById('c-body');
+  if(body) body.scrollTop=body.scrollHeight;
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+<script src="push-init.js"></script>
+</body>
+</html>

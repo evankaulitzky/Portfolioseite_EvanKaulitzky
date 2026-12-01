@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Dashboard – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{--bg:#f4f1f8;--surface:#fefcff;--ink:#1e1a2e;--soft:#635d78;--line:#ddd8ea;--accent:#6c47d4;--as:#ede8fb;--ok:#2d7a4f;--oks:#dff2e9;--warn:#854f0b;--warns:#faeeda;--err:#a32d2d;--errs:#fcebeb;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+
+  /* Nav */
+  body{padding-top:62px;}
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:18px 32px;border-bottom:1px solid var(--line);background:rgba(244,241,248,.95);backdrop-filter:blur(8px);position:fixed;top:0;left:0;right:0;z-index:100;transition:padding .25s ease,box-shadow .25s ease;}
+  .nav.shrunk{padding-top:10px;padding-bottom:10px;box-shadow:0 2px 12px rgba(108,71,212,.1);}
+  .nav.shrunk .logo{font-size:16px;}
+  .nav.shrunk .logo-icon{width:20px;height:20px;font-size:10px;}
+  .logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);transition:font-size .25s;}
+  .logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .25s;flex-shrink:0;}
+  .nav-right{display:flex;align-items:center;gap:12px;}
+  .nav-links a{color:var(--soft);text-decoration:none;font-size:14px;margin-left:16px;}
+  .nav-links a.active{color:var(--ink);font-weight:500;}
+  .nav-user{font-size:13px;color:var(--soft);}
+  .nav-btn{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;color:var(--soft);cursor:pointer;font-family:inherit;}
+  .nav-btn:hover{background:var(--bg);color:var(--ink);}
+  .nav-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--soft);text-decoration:none;font-size:17px;transition:background .15s,color .15s;border:1.5px solid var(--line);}
+  .nav-icon:hover{background:var(--bg);color:var(--ink);}
+  .nav-icon.active{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .rdot{width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .3s;flex-shrink:0;}
+  .rdot.on{background:var(--ok);}
+
+  /* Layout */
+  .wrapper{max-width:1020px;margin:0 auto;padding:36px 24px 60px;}
+  .page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;gap:16px;flex-wrap:wrap;}
+  h1{font-family:'Fraunces',serif;font-size:clamp(24px,5vw,34px);font-weight:500;margin:0 0 4px;letter-spacing:-.02em;}
+  .subtitle{color:var(--soft);font-size:14px;margin:0;}
+  .btn-new{background:var(--accent);color:#fff;padding:10px 18px;border:none;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;white-space:nowrap;}
+  .btn-new:hover{background:#5a38b8;}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px;}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px;}
+  .stat-label{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+  .stat-value{font-family:'Fraunces',serif;font-size:32px;font-weight:500;line-height:1;}
+  .v-ok{color:var(--ok);}.v-warn{color:var(--warn);}.v-danger{color:var(--err);}
+
+  /* Section */
+  .section-title{font-family:'Fraunces',serif;font-size:20px;font-weight:500;margin:0 0 14px;}
+
+  /* Person list */
+  .person-list{display:flex;flex-direction:column;gap:12px;margin-bottom:36px;}
+  .person-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .person-header{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:18px 20px;}
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--as);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:18px;font-weight:500;flex-shrink:0;}
+  .pname{font-size:15px;font-weight:500;margin-bottom:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .pmeta{font-size:12px;color:var(--soft);}
+  .person-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+
+  .role-pill{padding:2px 8px;border-radius:999px;font-size:10px;font-weight:500;letter-spacing:.03em;}
+  .role-owner{background:var(--as);color:var(--accent);}
+  .role-co{background:#edf2ff;color:#3b5bdb;}
+
+  .status-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;}
+  .s-ok{background:var(--oks);color:var(--ok);}
+  .s-waiting{background:var(--warns);color:var(--warn);}
+  .s-none{background:#eee8f5;color:var(--soft);}
+  .s-help{background:var(--errs);color:var(--err);}
+
+  .icon-btn{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--soft);cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .12s;display:inline-flex;align-items:center;gap:5px;}
+  .icon-btn:hover{background:var(--bg);color:var(--ink);}
+  .icon-btn.accent{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .icon-btn.accent:hover{background:var(--accent);color:#fff;}
+  .icon-btn.danger{color:var(--soft);}
+  .icon-btn.danger:hover{background:var(--errs);color:var(--err);border-color:var(--errs);}
+  .icon-btn.alarm-reset{background:#fff3cd;color:#856404;border-color:#ffc107;}
+  .icon-btn.alarm-reset:hover{background:#ffc107;color:#fff;}
+
+  /* Separate collapsible panels */
+  .panel-section{border-top:1px solid var(--line);}
+  .panel-section+.panel-section{border-top:1px solid var(--line);}
+  .panel-body{display:none;padding:18px 20px;}
+  .panel-body.open{display:block;}
+
+  /* Reminders */
+  .reminder-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+  .reminder-row{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:10px 14px;}
+  .reminder-time{font-family:'Fraunces',serif;font-size:15px;color:var(--accent);min-width:44px;}
+  .reminder-msg{flex:1;font-size:13px;color:var(--ink);line-height:1.4;}
+  .reminder-btns{display:flex;gap:6px;flex-shrink:0;}
+  .r-btn{background:none;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--soft);}
+  .r-btn:hover{background:var(--bg);color:var(--ink);}
+  .r-btn.del:hover{background:var(--errs);color:var(--err);border-color:var(--errs);}
+  .reminder-empty{font-size:13px;color:var(--soft);margin-bottom:12px;}
+  .add-reminder{display:flex;gap:8px;flex-wrap:wrap;}
+  .add-reminder input[type="time"]{border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);width:110px;}
+  .add-reminder input[type="text"]{flex:1;min-width:160px;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .add-reminder input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  .add-reminder button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .add-reminder button:hover{background:#5a38b8;}
+
+  /* Co-caregivers panel */
+  .cc-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .cc-row{background:var(--bg);border-radius:10px;padding:12px 14px;display:flex;align-items:flex-start;gap:12px;}
+  .cc-avatar{width:34px;height:34px;border-radius:50%;background:var(--as);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:13px;font-weight:500;flex-shrink:0;}
+  .cc-info{flex:1;min-width:0;}
+  .cc-name{font-size:13px;font-weight:500;margin-bottom:2px;}
+  .cc-phone{font-size:11px;color:var(--soft);}
+  .cc-perms{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .perm-toggle{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--soft);transition:all .12s;}
+  .perm-toggle.on{background:var(--as);color:var(--accent);border-color:transparent;}
+  .perm-toggle:hover{border-color:var(--accent);}
+  .perm-toggle input{display:none;}
+  .cc-del{background:none;border:none;color:var(--soft);cursor:pointer;font-size:16px;padding:4px;border-radius:6px;flex-shrink:0;line-height:1;}
+  .cc-del:hover{color:var(--err);background:var(--errs);}
+  .cc-empty{font-size:13px;color:var(--soft);margin-bottom:12px;}
+  .cc-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;}
+  .cc-add-wrap{flex:1;min-width:160px;}
+  .cc-add input{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .cc-add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  .cc-check-btn{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .cc-check-btn:hover{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .cc-add-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .cc-add-btn:hover{background:#5a38b8;}
+  .cc-add-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .cc-profile{margin-top:8px;background:var(--oks);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--ok);display:none;}
+  .cc-profile.warn{background:var(--warns);color:var(--warn);}
+  .cc-profile.info{background:var(--as);color:#3d2480;}
+  .cc-err{margin-top:6px;font-size:12px;color:var(--err);display:none;}
+
+  /* Tagesablauf – vertikale Timeline */
+  .tagesablauf-section{margin-bottom:36px;}
+  .tagesablauf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .tl-date-nav{display:flex;align-items:center;gap:6px;}
+  .tl-date-nav input[type=date]{border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .tl-date-nav input[type=date]:focus{outline:none;border-color:var(--accent);}
+  .tl-nav-btn{background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14px;cursor:pointer;color:var(--soft);line-height:1;}
+  .tl-nav-btn:hover{background:var(--bg);color:var(--ink);}
+  .tl-list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .tl-row{display:grid;grid-template-columns:52px 20px 1fr;gap:0 12px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:start;position:relative;}
+  .tl-row:last-child{border-bottom:none;}
+  .tl-row-time{font-family:'Fraunces',serif;font-size:13px;color:var(--soft);padding-top:2px;white-space:nowrap;}
+  .tl-row-icon{font-size:15px;padding-top:1px;text-align:center;}
+  .tl-row-body{min-width:0;}
+  .tl-row-who{font-size:12px;color:var(--soft);margin-bottom:2px;}
+  .tl-row-label{font-size:13px;color:var(--ink);font-weight:500;line-height:1.4;}
+  .tl-row-msg{font-size:12px;color:var(--soft);margin-top:3px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:360px;}
+  .tl-row.type-alarm .tl-row-label{color:var(--err);}
+  .tl-row.type-alarm .tl-row-icon{filter:drop-shadow(0 0 4px rgba(163,45,45,.4));}
+  .tl-row.type-response_alarm .tl-row-label{color:var(--err);}
+  .tl-row.type-response_ok .tl-row-label{color:var(--ok);}
+  .tl-row.type-reminder_attempt .tl-row-label{color:var(--warn);}
+  .tl-row.type-free_text{cursor:pointer;}
+  .tl-row.type-free_text:hover{background:var(--bg);}
+  .tl-row.type-alarm_ack .tl-row-label{color:var(--ok);}
+  .tl-row.type-alarm_ack .tl-row-msg{color:var(--soft);}
+  .tl-row.type-reminder_ok .tl-row-label{color:var(--ok);}
+  .tl-row.type-reminder_not_yet .tl-row-label{color:var(--warn);}
+  .tl-row.type-reminder_followup .tl-row-label{color:var(--warn);}
+  .tl-row.type-reminder_alarm .tl-row-label{color:var(--err);}
+  .tl-row.type-scheduled_reminder .tl-row-msg{color:var(--accent);font-style:normal;font-weight:500;}
+  .tl-row.type-reminder_followup .tl-row-msg{color:var(--warn);font-style:normal;}
+
+  /* Countdown-Hint neben Check-in Uhrzeit */
+  .checkin-hint{font-size:12px;color:var(--accent);background:var(--as);padding:3px 9px;border-radius:20px;white-space:nowrap;font-weight:500;margin-top:5px;display:inline-block;}
+
+  /* Telefonnummer ändern im Edit-Panel */
+  .phone-display{font-size:13px;color:var(--ink);background:var(--bg);border-radius:8px;padding:8px 12px;border:1.5px solid var(--line);flex:1;min-width:0;}
+  .phone-change-box{margin-top:10px;background:var(--bg);border-radius:10px;padding:12px 14px;border:1px solid var(--line);}
+  .phone-change-box label{font-size:11px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:8px;}
+  .phone-change-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+  .phone-change-row input[type="tel"]{flex:1;min-width:140px;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .phone-change-row input[type="tel"]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  .phone-change-row input[type="text"]{width:140px;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .phone-change-row input[type="text"]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  .phone-change-err{font-size:12px;color:var(--err);margin-top:4px;display:none;}
+  .tl-empty{padding:32px;text-align:center;font-size:13px;color:var(--soft);}
+
+  /* Verifikations-Badge */
+  .cc-verify{margin-top:8px;background:var(--warns);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--warn);}
+  .cc-verify .demo-code{font-family:'Fraunces',serif;font-size:18px;letter-spacing:6px;color:var(--accent);display:block;margin:4px 0 8px;}
+  .cc-verify-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+  .cc-verify-input{flex:1;min-width:100px;border:1.5px solid var(--line);border-radius:7px;padding:6px 10px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .cc-verify-input:focus{outline:none;border-color:var(--accent);}
+  .cc-verify-btn{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;}
+  .cc-verify-btn:hover{background:#5a38b8;}
+  .cc-resend-btn{background:var(--bg);border:1.5px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--soft);}
+  .cc-verified-badge{display:inline-flex;align-items:center;gap:4px;background:var(--oks);color:var(--ok);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:500;}
+
+  /* Inline edit form */
+  .edit-field{margin-bottom:12px;}
+  .edit-field label{display:block;font-size:12px;color:var(--soft);margin-bottom:5px;font-weight:500;}
+  .edit-field input,.edit-field select,.edit-field textarea{width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .edit-field input:focus,.edit-field select:focus,.edit-field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  .edit-field textarea{resize:vertical;min-height:70px;line-height:1.5;}
+  .edit-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .edit-hint{font-size:11px;color:var(--soft);margin-top:4px;opacity:.8;}
+  .edit-err{margin-bottom:8px;font-size:12px;color:var(--err);display:none;}
+  .edit-actions{display:flex;gap:8px;margin-top:4px;}
+  .edit-save{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;}
+  .edit-save:hover{background:#5a38b8;}
+  .edit-cancel{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--soft);}
+  .edit-cancel:hover{background:var(--line);}
+
+  /* Empty */
+  .empty{text-align:center;padding:56px 24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;}
+  .empty-icon{font-size:38px;margin-bottom:14px;}
+  .empty h3{font-family:'Fraunces',serif;font-size:20px;font-weight:500;margin:0 0 8px;}
+  .empty p{color:var(--soft);font-size:14px;margin:0 0 20px;line-height:1.6;}
+  .empty a{display:inline-block;background:var(--accent);color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;}
+
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,26,46,.4);backdrop-filter:blur(4px);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.hidden{display:none;}
+  .modal{background:var(--surface);border-radius:16px;padding:32px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto;}
+  .modal-title{font-family:'Fraunces',serif;font-size:22px;font-weight:500;margin:0 0 24px;}
+  .modal .field{margin-bottom:16px;}
+  .modal label{display:block;font-size:13px;color:var(--soft);margin-bottom:6px;font-weight:500;}
+  .modal input,.modal select,.modal textarea{width:100%;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px;background:#fff;color:var(--ink);}
+  .modal input:focus,.modal select:focus,.modal textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  .modal textarea{resize:vertical;min-height:80px;line-height:1.5;}
+  .modal select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23635d78' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;-webkit-appearance:none;}
+  .modal .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .modal .hint{font-size:11px;color:var(--soft);margin-top:4px;opacity:.8;}
+  .modal-btns{display:flex;gap:10px;margin-top:24px;}
+  .modal-btns button{flex:1;padding:12px;border:none;border-radius:10px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;}
+  .modal-btns .save{background:var(--accent);color:#fff;}
+  .modal-btns .save:hover{background:#5a38b8;}
+  .modal-btns .cancel{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);}
+  .modal-btns .cancel:hover{background:var(--line);}
+  .modal-error{background:var(--errs);color:#7c1e13;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;}
+
+  /* Erinnerungstyp-Toggle + Mini-Kalender */
+  .add-reminder-wrap{display:flex;flex-direction:column;gap:8px;}
+  .rem-type-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .rem-daily-btn{background:var(--bg);border:1.5px solid var(--line);border-radius:20px;padding:5px 13px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--soft);transition:all .15s;white-space:nowrap;font-weight:500;}
+  .rem-daily-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .rem-daily-btn:hover:not(.active){background:var(--as);color:var(--accent);border-color:var(--as);}
+  .rem-cal-btn{background:var(--bg);border:1.5px solid var(--line);border-radius:20px;padding:5px 13px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--soft);transition:all .15s;white-space:nowrap;font-weight:500;}
+  .rem-cal-btn.open{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .rem-cal-btn:hover:not(.open){background:var(--as);color:var(--accent);border-color:var(--as);}
+  .rem-date-disp{font-size:12px;color:var(--accent);font-weight:500;}
+  .rem-cal-panel{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 4px 16px rgba(108,71,212,.1);}
+  .rem-cal-dates{display:flex;gap:20px;margin-bottom:12px;flex-wrap:wrap;}
+  .rem-cal-date-field{display:flex;flex-direction:column;gap:3px;}
+  .rem-cal-date-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);font-weight:600;}
+  .rem-cal-date-val{font-family:'Fraunces',serif;font-size:15px;color:var(--ink);min-width:90px;}
+  .rem-mini-cal{user-select:none;}
+  .rem-mini-cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .rem-mini-cal-title{font-family:'Fraunces',serif;font-size:14px;font-weight:500;color:var(--ink);}
+  .rem-mini-cal-nav{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:13px;color:var(--soft);}
+  .rem-mini-cal-nav:hover{background:var(--bg);}
+  .rem-mini-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+  .rem-mini-cal-dow{font-size:10px;color:var(--soft);text-align:center;padding:3px 0;font-weight:600;}
+  .rem-mini-cal-day{font-size:12px;text-align:center;padding:5px 2px;border-radius:6px;cursor:pointer;transition:background .1s,color .1s;}
+  .rem-mini-cal-day:hover:not(.rem-empty):not(.rem-other){background:var(--as);color:var(--accent);}
+  .rem-mini-cal-day.rem-today{font-weight:700;color:var(--accent);}
+  .rem-mini-cal-day.rem-selected{background:var(--accent) !important;color:#fff !important;border-radius:6px;}
+  .rem-mini-cal-day.rem-in-range{background:var(--as);color:var(--accent);border-radius:0;}
+  .rem-mini-cal-day.rem-range-start{background:var(--accent) !important;color:#fff !important;border-radius:6px 0 0 6px;}
+  .rem-mini-cal-day.rem-range-end{background:var(--accent) !important;color:#fff !important;border-radius:0 6px 6px 0;}
+  .rem-mini-cal-day.rem-range-start.rem-range-end{border-radius:6px !important;}
+  .rem-mini-cal-day.rem-empty,.rem-mini-cal-day.rem-other{color:var(--line);cursor:default;pointer-events:none;}
+  /* Interaktions-Modal Checkbox */
+  .interact-chk-wrap{display:flex;align-items:flex-start;gap:12px;cursor:pointer;background:var(--bg);padding:14px;border-radius:10px;border:1.5px solid var(--line);transition:border-color .15s;}
+  .interact-chk-wrap:hover{border-color:var(--accent);}
+  /* Reminder-Typ-Badge in Liste */
+  .rem-type-badge{font-size:10px;color:var(--soft);margin-top:2px;}
+
+  @media(max-width:700px){
+    .nav{padding:14px 16px;}
+    .wrapper{padding:24px 16px 48px;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .person-header{grid-template-columns:40px 1fr;}
+    .person-actions{grid-column:1/-1;}
+    .event{grid-template-columns:80px 1fr;}
+
+    .modal{padding:24px 18px;}
+    .modal .row{grid-template-columns:1fr;}
+  }
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body class="dashboard-page">
+
+<!-- Löschen-Bestätigung Modal -->
+<div class="modal-overlay hidden" id="del-overlay">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-title" style="font-size:20px">🗑️ Bedürftige/n löschen</div>
+    <p style="font-size:14px;color:var(--soft);margin:0 0 16px;line-height:1.6;">
+      Sind Sie sicher, dass Sie <strong id="del-name"></strong> endgültig löschen möchten?
+    </p>
+    <div style="background:var(--errs);border-radius:10px;padding:14px 16px;font-size:13px;color:var(--err);line-height:1.6;margin-bottom:20px;">
+      ⚠️ <strong>Diese Aktion kann nicht rückgängig gemacht werden.</strong><br>
+      Alle zugehörigen Daten werden unwiderruflich aus der Datenbank entfernt:
+      tägliche Check-ins, Erinnerungen, Mitberechtigungen, Nachrichtenverlauf und alle weiteren Einträge.
+    </div>
+    <div id="del-modal-err" style="background:var(--errs);color:var(--err);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;"></div>
+    <div class="modal-btns">
+      <button class="cancel" onclick="closeDelModal()">Abbrechen</button>
+      <button id="del-confirm-btn" onclick="confirmDelPerson()" style="background:var(--err);color:#fff;border:none;border-radius:10px;padding:12px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;flex:1;">Endgültig löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nachrichten Popup -->
+<div class="modal-overlay hidden" id="msg-overlay" onclick="if(event.target===this)closeMsgModal()">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-title" style="font-size:18px">💬 Nachricht</div>
+    <div id="msg-modal-body" style="font-size:14px;color:var(--ink);line-height:1.6;white-space:pre-wrap;padding:14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);max-height:300px;overflow-y:auto;"></div>
+    <div class="modal-btns" style="margin-top:16px;">
+      <button onclick="closeMsgModal()" style="flex:1;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Interaktions-Frage Modal -->
+<div class="modal-overlay hidden" id="rem-interact-overlay" onclick="if(event.target===this)closeRemInteractModal()">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-title" style="font-size:19px">🔔 Interaktion erforderlich?</div>
+    <p style="font-size:14px;color:var(--soft);margin:0 0 18px;line-height:1.6;">Soll die Bedürftige auf diese Erinnerung antworten müssen?</p>
+    <label class="interact-chk-wrap">
+      <input type="checkbox" id="rem-interact-check" checked style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent);flex-shrink:0;cursor:pointer;"/>
+      <div>
+        <div style="font-size:14px;font-weight:500;margin-bottom:4px;color:var(--ink);">Interaktion erforderlich</div>
+        <div style="font-size:12px;color:var(--soft);line-height:1.5;">Die Bedürftige muss mit <strong>Ja</strong> oder <strong>Nein</strong> antworten. Bei keiner Antwort wird sie nach <strong>30 Minuten</strong> erneut erinnert. Bleibt auch das ohne Reaktion, wird die Familie nach <strong>1 Stunde</strong> benachrichtigt.</div>
+      </div>
+    </label>
+    <div style="font-size:12px;color:var(--soft);margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:8px;line-height:1.5;">
+      <strong>Ohne Interaktion:</strong> Die Erinnerung wird einmalig gesendet, ohne Rückmeldung zu erwarten. Kein Alarm an die Familie.
+    </div>
+    <div class="modal-btns" style="margin-top:20px;">
+      <button class="cancel" onclick="closeRemInteractModal()">Abbrechen</button>
+      <button class="save" onclick="confirmAddReminder()">Erinnerung anlegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay hidden" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">Bedürftige/n bearbeiten</div>
+    <div class="modal-error" id="modal-err"></div>
+    <div class="field"><label>Name</label><input type="text" id="m-name" placeholder="Ursula Meier"/></div>
+    <div class="row">
+      <div class="field"><label>Check-in Uhrzeit</label><input type="time" id="m-time"/></div>
+      <div class="field"><label>Zeitzone</label>
+        <select id="m-tz">
+          <option value="Europe/Berlin">DE · Berlin</option>
+          <option value="Europe/Vienna">AT · Wien</option>
+          <option value="Europe/Zurich">CH · Zürich</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Check-in Nachricht</label>
+      <textarea id="m-msg" placeholder="Hallo {name}, ist heute alles in Ordnung? …"></textarea>
+      <div class="hint">Tipp: <code>{name}</code> wird durch den Namen ersetzt.</div>
+    </div>
+    <div class="modal-btns">
+      <button class="cancel" onclick="closeModal()">Abbrechen</button>
+      <button class="save" id="modal-save-btn" onclick="saveEdit()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <a class="logo" href="dashboard.html"><div class="logo-icon" aria-hidden="true">🩵</div>Daily Care Assistant</a>
+  <div class="nav-right">
+    <nav class="nav-links" aria-label="Betreuung">
+      <a href="dashboard.html" class="active" aria-current="page">Übersicht</a>
+      <a href="inbox.html">Postfach</a>
+    </nav>
+    <div class="rdot" id="rdot"></div>
+    <span class="nav-user" id="nav-user"></span>
+    <a href="chat.html" class="nav-icon" id="chat-nav-icon" title="Chat">💬</a>
+    <a href="settings.html" class="nav-icon" title="Einstellungen">⚙️</a>
+    <button class="nav-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+
+<main class="wrapper">
+  <div class="page-head">
+    <div><h1>Check-ins im Überblick</h1><p class="subtitle">Testen Sie einen Check-in und wechseln Sie für die Antwort ins Postfach.</p></div>
+    <a href="add.html" class="btn-new">+ Person hinzufügen</a>
+  </div>
+  <p class="dashboard-feedback" id="dashboard-feedback" role="status"></p>
+
+  <div class="stats" id="stats">
+    <div class="stat"><div class="stat-label">Betreute Personen</div><div class="stat-value">–</div></div>
+    <div class="stat"><div class="stat-label">Alles gut</div><div class="stat-value v-ok">–</div></div>
+    <div class="stat"><div class="stat-label">Wartet</div><div class="stat-value v-warn">–</div></div>
+    <div class="stat"><div class="stat-label">Alarm</div><div class="stat-value v-danger">–</div></div>
+  </div>
+
+  <div style="margin-bottom:14px">
+    <h2 class="section-title" style="margin:0">Betreute Personen</h2>
+  </div>
+  <div id="person-list" class="person-list"></div>
+
+  <div class="tagesablauf-section" id="tagesablauf-section">
+    <div class="tagesablauf-head">
+      <h2 class="section-title" style="margin:0">Tagesablauf</h2>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select id="tl-filter" aria-label="Nach Person filtern" onchange="loadTagesablauf()" style="border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);cursor:pointer;">
+          <option value="">Alle Personen</option>
+        </select>
+        <div class="tl-date-nav">
+          <button class="tl-nav-btn" onclick="tlDateOffset(-1)" title="Vorheriger Tag">‹</button>
+          <input type="date" id="tl-date" onchange="loadTagesablauf()"/>
+          <button class="tl-nav-btn" onclick="tlDateOffset(1)" title="Nächster Tag">›</button>
+        </div>
+      </div>
+    </div>
+    <div id="tagesablauf-list" class="tl-list">
+      <div class="tl-empty">Wird geladen…</div>
+    </div>
+  </div>
+</main>
+
+<script>
+const STATUS={ok:{text:'Alles gut',cls:'s-ok'},waiting:{text:'Wartet auf Antwort',cls:'s-waiting'},reminded:{text:'Erinnert · Familie informiert',cls:'s-waiting'},help:{text:'Braucht Hilfe',cls:'s-help'},no_response:{text:'Keine Antwort – Alarm',cls:'s-help'},reminder_waiting:{text:'Wartet auf Erinnerung',cls:'s-waiting'}};
+const DEF_STATUS={text:'Noch kein Check',cls:'s-none'};
+
+let editId=null;
+let allSeniors=[];
+let currentUser=null;
+let personSignature;
+const openPanels=new Map();
+// Track phone-check result per senior: { seniorId: { hasAccount, phone } }
+const ccPhoneState={};
+
+function ini(n){return n.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function calcAge(dob){ if(!dob) return null; const t=new Date(),b=new Date(dob); let a=t.getFullYear()-b.getFullYear(); if(t.getMonth()-b.getMonth()<0||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate())) a--; return a; }
+function fmtTs(ts){return new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function tzLabel(tz){return{'Europe/Berlin':'DE','Europe/Vienna':'AT','Europe/Zurich':'CH'}[tz]||tz;}
+function addMins(t,m){const[h,min]=t.split(':').map(Number);const d=new Date(2000,0,1,h,min+m);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+
+// Nav scroll shrink
+(function(){let py=0,shrunk=false,raf=false;const n=document.querySelector('.nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+// Auth check
+fetch('/api/auth/me').then(r=>{
+  if(!r.ok) return location.replace('login.html');
+  return r.json();
+}).then(u=>{
+  if(!u) return;
+  currentUser=u;
+  document.getElementById('nav-user').textContent=u.display_name||u.email;
+  document.getElementById('tl-date').value=localToday();
+  load();
+}).catch(()=>location.replace('login.html'));
+
+async function logout(){
+  if(typeof window.dcaUnsubscribeBeforeLogout==='function') await window.dcaUnsubscribeBeforeLogout();
+  await fetch('/api/auth/logout',{method:'POST'});
+  location.replace('login.html');
+}
+
+async function load(silent=false){
+  const dot=document.getElementById('rdot');
+  dot.classList.add('on'); setTimeout(()=>dot.classList.remove('on'),600);
+  // Scroll-Position merken damit die Seite nicht nach oben springt
+  const scrollY=window.scrollY;
+  try{
+    const seniors=await fetch('/api/seniors').then(r=>r.json());
+    const signature=JSON.stringify(seniors.map(({last_status, last_check_date, reminder_pending, ...profile})=>profile));
+    allSeniors=seniors;
+    renderStats(seniors);
+    if(signature!==personSignature){
+      personSignature=signature;
+      renderPersons(seniors);
+      updateTlFilter();
+    } else {
+      seniors.forEach(updatePersonStatus);
+    }
+    loadTagesablauf(silent);  // silent=true beim Auto-Refresh → kein "Wird geladen…"
+    // Alarm-Ton: prüfen ob jemand im Alarmzustand ist
+    const alarmed=seniors.find(s=>s.last_status==='help'||s.last_status==='no_response');
+    if(alarmed && typeof window.dcaStartAlarm==='function') window.dcaStartAlarm(alarmed.name, alarmed.last_status);
+    else if(!alarmed && typeof window.dcaStopAlarm==='function') window.dcaStopAlarm();
+  }catch(e){console.error(e);}
+  finally{
+    // Scroll-Position wiederherstellen
+    if(scrollY>0) window.scrollTo({top:scrollY,behavior:'instant'});
+  }
+}
+
+function renderStats(s){
+  const isAlarm  = x=>['help','no_response'].includes(x.last_status);
+  const alarm    = s.filter(isAlarm).length;
+  // "Wartet" zählt: Daily-Check-Warten ODER offene Erinnerung mit Interaktion (sofern kein Alarm)
+  const wartet   = s.filter(x=>!isAlarm(x)&&(['waiting','reminded'].includes(x.last_status)||x.reminder_pending)).length;
+  // "Alles gut" zählt: Status ok UND keine offene Interaktions-Erinnerung
+  const allesGut = s.filter(x=>x.last_status==='ok'&&!x.reminder_pending).length;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-label">Betreute Personen</div><div class="stat-value">${s.length}</div></div>
+    <div class="stat"><div class="stat-label">Alles gut</div><div class="stat-value v-ok">${allesGut}</div></div>
+    <div class="stat"><div class="stat-label">Wartet</div><div class="stat-value v-warn">${wartet}</div></div>
+    <div class="stat"><div class="stat-label">Alarm</div><div class="stat-value v-danger">${alarm}</div></div>`;
+}
+
+function personStatus(senior){
+  const isAlarm=['no_response','help'].includes(senior.last_status);
+  const isWaiting=['waiting','reminded'].includes(senior.last_status);
+  return senior.reminder_pending&&!isAlarm&&!isWaiting
+    ? STATUS.reminder_waiting
+    : (STATUS[senior.last_status]||DEF_STATUS);
+}
+
+function lastCheckLabel(senior){
+  if(!senior.last_check_date) return 'Noch kein Check-in';
+  const date=new Date(senior.last_check_date+'T12:00:00');
+  return 'Letzter Check-in '+date.toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+}
+
+function updatePersonStatus(senior){
+  const status=personStatus(senior);
+  const pill=document.getElementById('status-'+senior.id);
+  if(!pill) return;
+  pill.className='status-pill '+status.cls;
+  pill.textContent=status.text;
+  document.getElementById('last-check-'+senior.id).textContent=lastCheckLabel(senior);
+  document.getElementById('reset-'+senior.id).hidden=status.cls!=='s-help';
+}
+
+function renderPersons(seniors){
+  const c=document.getElementById('person-list');
+  if(!seniors.length){
+    c.innerHTML=`<div class="empty"><div class="empty-icon">🩵</div><h3>Noch niemand eingetragen</h3><p>Tragen Sie die erste bedürftige Person ein, und der tägliche Check-in startet automatisch.</p><a href="add.html">Jetzt eintragen</a></div>`;
+    return;
+  }
+  const TRASH=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>`;
+
+  c.innerHTML=seniors.map(s=>{
+    const st=personStatus(s);
+    const isOwner=s.role==='owner';
+    const canEdit=isOwner||(s.can_edit===1||s.can_edit===true);
+    // Role pill: only show for co-caregivers
+    const roleLabel=isOwner?'':'<span class="role-pill role-co">Mitberechtigt</span>';
+
+    const ageStr=s.date_of_birth?` · ${calcAge(s.date_of_birth)} Jahre`:'';
+    const actionBtns=`
+      <button class="icon-btn" onclick="triggerNow('${s.id}',this)" id="trigger-${s.id}">Check-in testen</button>
+      <button class="icon-btn alarm-reset" id="reset-${s.id}" onclick="resetAlarm('${s.id}',this)" ${st.cls==='s-help'?'':'hidden'}>Alarm deaktivieren</button>
+      ${canEdit?`<button class="icon-btn" id="btn-edit-${s.id}" aria-controls="edit-section-${s.id}" aria-expanded="false" onclick="togglePanel('${s.id}','edit')">Bearbeiten</button>`:''}
+      <button class="icon-btn" id="btn-rem-${s.id}" aria-controls="rem-section-${s.id}" aria-expanded="false" onclick="togglePanel('${s.id}','rem')">Erinnerungen</button>
+      ${isOwner?`<button class="icon-btn" id="btn-cc-${s.id}" aria-controls="cc-section-${s.id}" aria-expanded="false" onclick="togglePanel('${s.id}','cc')">Mitberechtigte</button>`:''}
+      ${isOwner?`<button class="icon-btn danger" title="Person entfernen" onclick="delPerson('${s.id}')">${TRASH}</button>`:''}`;
+
+    const tzOpts=['Europe/Berlin','Europe/Vienna','Europe/Zurich'].map(v=>`<option value="${v}" ${s.timezone===v?'selected':''}>${tzLabel(v)} · ${v.split('/')[1]}</option>`).join('');
+
+    return `
+    <div class="person-card" id="card-${s.id}">
+      <div class="person-header">
+        <div class="avatar" aria-hidden="true">${esc(ini(s.name))}</div>
+        <div class="person-info">
+          <div class="pname">${esc(s.name)} ${roleLabel} <span class="status-pill ${st.cls}" id="status-${s.id}">${st.text}</span></div>
+          <div class="pmeta">${esc(s.senior_phone)}${ageStr} · Check-in: ${esc(s.check_time)} Uhr (${esc(tzLabel(s.timezone))}) · <span id="last-check-${s.id}">${lastCheckLabel(s)}</span></div>
+        </div>
+        <div class="person-actions">${actionBtns}</div>
+      </div>
+      <!-- Bearbeiten Panel -->
+      ${canEdit?`
+      <div class="panel-section" id="edit-section-${s.id}" style="display:none">
+        <div class="panel-body open">
+          <div style="font-size:11px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px">Bearbeiten</div>
+          <div class="edit-err" id="ef-err-${s.id}"></div>
+          <div class="edit-field"><label>Name</label><input type="text" id="ef-name-${s.id}" value="${esc(s.name)}"/></div>
+
+          <!-- Telefonnummer anzeigen + ändern -->
+          <div class="edit-field">
+            <label>Telefonnummer</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="phone-display" id="ef-phone-display-${s.id}">${esc(s.senior_phone)}</span>
+              ${s.hasLinkedAccount
+                ? `<span style="font-size:11px;color:var(--soft);display:flex;align-items:center;gap:4px;">🔒 Eigener Account</span>`
+                : `<button type="button" class="icon-btn" onclick="togglePhoneChange('${s.id}')">Ändern</button>`
+              }
+            </div>
+            ${!s.hasLinkedAccount ? `
+            <div class="phone-change-box" id="ef-phone-box-${s.id}" style="display:none">
+              <label>Neue Telefonnummer</label>
+              <div class="phone-change-row">
+                <input type="tel" id="ef-new-phone-${s.id}" placeholder="+49 151 …"/>
+                <button type="button" class="icon-btn accent" onclick="initiatePhoneChange('${s.id}')">Code senden</button>
+              </div>
+              <div id="ef-otp-wrap-${s.id}" style="display:none">
+                <div style="font-size:12px;color:var(--soft);margin-bottom:6px;">Code wurde an neue Nummer gesendet:</div>
+                <div class="phone-change-row">
+                  <input type="text" id="ef-otp-${s.id}" placeholder="6-stelliger Code" maxlength="6"/>
+                  <button type="button" class="icon-btn accent" onclick="verifyPhoneChange('${s.id}')">Bestätigen</button>
+                </div>
+              </div>
+              <div class="phone-change-err" id="ef-phone-err-${s.id}"></div>
+            </div>` : ''}
+          </div>
+
+          <div class="edit-field">
+            <label>Geburtsdatum <span style="color:var(--soft);font-weight:400">(optional)</span></label>
+            ${s.hasLinkedAccount
+              ? `<div style="display:flex;align-items:center;gap:8px;">
+                   <input type="date" id="ef-dob-${s.id}" value="${esc(s.date_of_birth||'')}" disabled style="opacity:.55;cursor:not-allowed;"/>
+                   <span style="font-size:11px;color:var(--soft);">🔒 Wird vom eigenen Account verwaltet</span>
+                 </div>`
+              : `<input type="date" id="ef-dob-${s.id}" value="${esc(s.date_of_birth||'')}" max="2020-01-01"/>`
+            }
+          </div>
+          <div class="edit-row">
+            <div class="edit-field">
+              <label>Check-in Uhrzeit</label>
+              <input type="time" id="ef-time-${s.id}" value="${esc(s.check_time)}" oninput="updateCheckInHint('${s.id}','${esc(s.timezone)}')"/>
+              <span class="checkin-hint" id="ef-time-hint-${s.id}"></span>
+            </div>
+            <div class="edit-field"><label>Zeitzone</label><select id="ef-tz-${s.id}">${tzOpts}</select></div>
+          </div>
+          <div class="edit-field">
+            <label>Check-in Nachricht</label>
+            <textarea id="ef-msg-${s.id}">${esc(s.check_message||'')}</textarea>
+            <div class="edit-hint">Tipp: <code>{name}</code> wird durch den Namen ersetzt.</div>
+          </div>
+          <div class="edit-actions">
+            <button class="edit-save" onclick="saveInlineEdit('${s.id}',this)">Speichern</button>
+            <button class="edit-cancel" onclick="togglePanel('${s.id}','edit')">Abbrechen</button>
+          </div>
+        </div>
+      </div>`:''}
+      <!-- Erinnerungen Panel -->
+      <div class="panel-section" id="rem-section-${s.id}" style="display:none">
+        <div class="panel-body open" id="rem-${s.id}">
+          <div style="font-size:11px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Erinnerungen</div>
+          <p class="dashboard-feedback" id="rem-feedback-${s.id}" role="status"></p>
+          <div class="reminder-list" id="remlist-${s.id}"><div class="reminder-empty">Wird geladen…</div></div>
+          ${canEdit?`
+          <div class="add-reminder-wrap">
+            <div class="rem-type-row">
+              <button class="rem-daily-btn active" id="rem-daily-${s.id}" onclick="toggleRemDaily('${s.id}')">🔁 Täglich</button>
+              <button class="rem-cal-btn" id="rem-cal-btn-${s.id}" onclick="toggleRemCal('${s.id}')">📅 Datum</button>
+              <span class="rem-date-disp" id="rem-date-disp-${s.id}"></span>
+            </div>
+            <div class="rem-cal-panel" id="rem-cal-panel-${s.id}" style="display:none">
+              <div class="rem-cal-dates">
+                <div class="rem-cal-date-field">
+                  <span class="rem-cal-date-label">Startdatum</span>
+                  <span class="rem-cal-date-val" id="rem-start-${s.id}">–</span>
+                </div>
+                <div class="rem-cal-date-field" id="rem-endwrap-${s.id}">
+                  <span class="rem-cal-date-label">Enddatum</span>
+                  <span class="rem-cal-date-val" id="rem-end-${s.id}">–</span>
+                </div>
+              </div>
+              <div class="rem-mini-cal" id="rem-cal-${s.id}"></div>
+            </div>
+            <div class="add-reminder">
+              <div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0;">
+                <input type="time" id="rt-${s.id}" value="10:00" oninput="updateReminderHint('${s.id}','${esc(s.timezone)}')"/>
+                <span class="checkin-hint" id="rt-hint-${s.id}" style="font-size:11px;padding:2px 8px;"></span>
+              </div>
+              <input type="text" id="rm-${s.id}" placeholder="z. B. Bitte Medikamente nehmen, {name}."/>
+              <button onclick="addReminder('${s.id}')">+ Hinzufügen</button>
+            </div>
+          </div>`:''}
+        </div>
+      </div>
+      <!-- Mitberechtigte Panel -->
+      ${isOwner?`
+      <div class="panel-section" id="cc-section-${s.id}" style="display:none">
+        <div class="panel-body open" id="cc-${s.id}">
+          <div style="font-size:11px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Mitberechtigte</div>
+          <div class="cc-list" id="cclist-${s.id}"><div class="cc-empty">Wird geladen…</div></div>
+          <div style="margin-top:8px">
+            <div style="font-size:11px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Hinzufügen</div>
+            <div class="cc-add">
+              <div class="cc-add-wrap">
+                <input type="tel" id="cc-phone-${s.id}" placeholder="+49 170 …" oninput="clearCcProfile('${s.id}')"/>
+                <div class="cc-profile" id="cc-profile-${s.id}"></div>
+                <div id="cc-editopt-${s.id}" style="display:none;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--ink);">
+                  <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                    <input type="checkbox" id="cc-canedit-${s.id}"/> Bearbeiten erlauben
+                  </label>
+                </div>
+                <div class="cc-err" id="cc-err-${s.id}"></div>
+              </div>
+              <button class="cc-check-btn" onclick="checkCcPhone('${s.id}')">Prüfen</button>
+              <button class="cc-add-btn" id="cc-add-btn-${s.id}" onclick="addCo('${s.id}')" disabled>Hinzufügen</button>
+            </div>
+          </div>
+        </div>
+      </div>`:''}
+    </div>`;
+  }).join('');
+  for(const [seniorId,panel] of [...openPanels]){
+    if(document.getElementById(panel+'-section-'+seniorId)) togglePanel(seniorId,panel);
+    else openPanels.delete(seniorId);
+  }
+}
+
+// Panel-Umschaltung: immer nur ein Panel pro Senior offen (gegenseitig ausschließend)
+const ALL_PANELS = ['edit','rem','cc'];
+function togglePanel(seniorId, panel, skipLoad=false) {
+  const section = document.getElementById(panel+'-section-'+seniorId);
+  if (!section) return;
+  const isOpen = section.style.display === 'block';
+
+  // Alle Panels für diesen Senior schließen + Buttons zurücksetzen
+  ALL_PANELS.forEach(p => {
+    const sec = document.getElementById(p+'-section-'+seniorId);
+    if (sec) sec.style.display = 'none';
+    const btn = document.getElementById('btn-'+p+'-'+seniorId);
+    if (btn) {
+      btn.classList.remove('accent');
+      btn.setAttribute('aria-expanded','false');
+    }
+  });
+  openPanels.delete(seniorId);
+
+  // Wenn das geklickte Panel vorher geschlossen war → jetzt öffnen
+  if (!isOpen) {
+    section.style.display = 'block';
+    openPanels.set(seniorId,panel);
+    const btn = document.getElementById('btn-'+panel+'-'+seniorId);
+    if (btn) {
+      btn.classList.add('accent');
+      btn.setAttribute('aria-expanded','true');
+    }
+    if (!skipLoad) {
+      if (panel==='rem') loadReminders(seniorId);
+      if (panel==='cc')  loadCo(seniorId);
+    }
+    // Countdown-Hints beim Öffnen der Panels initialisieren
+    if (panel==='edit') {
+      const senior = allSeniors.find(x=>x.id===seniorId);
+      if (senior) updateCheckInHint(seniorId, senior.timezone);
+    }
+    if (panel==='rem') {
+      const senior = allSeniors.find(x=>x.id===seniorId);
+      if (senior) setTimeout(() => updateReminderHint(seniorId, senior.timezone), 0);
+    }
+  }
+}
+
+// ── Reminders ──────────────────────────────────────────────────────────────
+async function loadReminders(seniorId){
+  const list=document.getElementById('remlist-'+seniorId);
+  if(!list) return;
+  try{
+    const rows=await fetch('/api/seniors/'+seniorId+'/reminders').then(r=>r.json());
+    if(!rows.length){list.innerHTML=`<div class="reminder-empty">Noch keine Erinnerungen.</div>`;return;}
+    const s=allSeniors.find(x=>x.id===seniorId);
+    const canEdit=s&&(s.role==='owner'||(s.can_edit===1||s.can_edit===true));
+    const tz=s?.timezone||'Europe/Berlin';
+    const trashSvg=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>`;
+  list.innerHTML=rows.map(r=>{
+    const isPending=r.active_event_status&&r.active_event_status!=='done'&&r.active_event_status!=='alarm'&&r.active_event_status!=='acknowledged';
+    const hint=isPending?null:checkInCountdown(r.send_time,tz);
+    const isDaily=r.is_daily!==0;
+    const noInteract=r.requires_interaction===0;
+    let typeInfo='';
+    if(isDaily){
+      typeInfo='🔁 Täglich';
+      if(r.start_date){const parts=r.start_date.split('-');typeInfo+=` ab ${parts[2]}.${parts[1]}.${parts[0]}`;}
+      if(r.end_date){const parts=r.end_date.split('-');typeInfo+=` bis ${parts[2]}.${parts[1]}.${parts[0]}`;}
+    } else {
+      const parts=(r.start_date||'').split('-');
+      typeInfo=`📅 ${parts.length===3?parts[2]+'.'+parts[1]+'.'+parts[0]:r.start_date||''}`;
+    }
+    typeInfo+=noInteract?' · Keine Antwort nötig':' · Interaktion erforderlich';
+    return `<div class="reminder-row">
+        <div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0;">
+          <div class="reminder-time">${esc(r.send_time)}</div>
+          ${isPending
+            ? `<span class="checkin-hint" style="font-size:10px;padding:2px 7px;background:#fff3cd;color:#856404;">Wartet auf Antwort</span>`
+            : hint?`<span class="checkin-hint" data-time-hint="${esc(r.send_time)}" data-tz="${esc(tz)}" style="font-size:10px;padding:2px 7px;">${esc(hint)}</span>`:''
+          }
+        </div>
+        <div class="reminder-msg">
+          <div>${esc(r.message)}</div>
+          <div class="rem-type-badge">${esc(typeInfo)}</div>
+        </div>
+        <div class="reminder-btns">
+          <button class="r-btn" onclick="sendReminderNow('${r.id}','${seniorId}',this)" ${isPending?'disabled':''}>Senden</button>
+          ${canEdit?`<button class="r-btn del" title="Erinnerung löschen" onclick="deleteReminder('${r.id}','${seniorId}')">${trashSvg}</button>`:''}
+        </div>
+      </div>`;
+  }).join('');
+  }catch(e){list.innerHTML=`<div class="reminder-empty">Fehler beim Laden.</div>`;}
+}
+
+// ── Reminder-Kalender-State ───────────────────────────────────────────────────
+const remState={};
+let pendingRemSeniorId=null;
+
+function getRemState(sid){
+  if(!remState[sid]){
+    const now=new Date();
+    remState[sid]={isDaily:true,startDate:null,endDate:null,clickCount:0,calOpen:false,viewYear:now.getFullYear(),viewMonth:now.getMonth()};
+  }
+  return remState[sid];
+}
+
+function toggleRemDaily(sid){
+  const st=getRemState(sid);
+  st.isDaily=!st.isDaily;
+  const btn=document.getElementById('rem-daily-'+sid);
+  if(st.isDaily) btn.classList.add('active'); else btn.classList.remove('active');
+  // Bei Einmalig: kein Enddatum
+  const endWrap=document.getElementById('rem-endwrap-'+sid);
+  if(endWrap) endWrap.style.display=st.isDaily?'':'none';
+  // Datum-State zurücksetzen
+  st.startDate=null; st.endDate=null; st.clickCount=0;
+  updateRemDateDisplay(sid);
+  if(st.calOpen) renderRemCalendar(sid);
+}
+
+function toggleRemCal(sid){
+  const st=getRemState(sid);
+  st.calOpen=!st.calOpen;
+  const panel=document.getElementById('rem-cal-panel-'+sid);
+  const btn=document.getElementById('rem-cal-btn-'+sid);
+  // Enddatum-Feld je nach Modus anzeigen
+  const endWrap=document.getElementById('rem-endwrap-'+sid);
+  if(endWrap) endWrap.style.display=st.isDaily?'':'none';
+  if(st.calOpen){
+    panel.style.display='block';
+    btn.classList.add('open');
+    renderRemCalendar(sid);
+  } else {
+    panel.style.display='none';
+    btn.classList.remove('open');
+  }
+}
+
+function updateRemDateDisplay(sid){
+  const st=getRemState(sid);
+  const fmt=d=>d?d.split('-').reverse().join('.'):'–';
+  const startEl=document.getElementById('rem-start-'+sid);
+  const endEl=document.getElementById('rem-end-'+sid);
+  const disp=document.getElementById('rem-date-disp-'+sid);
+  if(startEl) startEl.textContent=fmt(st.startDate);
+  if(endEl) endEl.textContent=st.isDaily?fmt(st.endDate):'–';
+  if(disp){
+    if(!st.startDate){ disp.textContent=st.isDaily?'':'';}
+    else if(st.isDaily&&st.endDate&&st.endDate!==st.startDate){
+      disp.textContent=fmt(st.startDate)+' – '+fmt(st.endDate);
+    } else { disp.textContent=fmt(st.startDate); }
+  }
+}
+
+function remCalDayClick(sid,dateStr){
+  const st=getRemState(sid);
+  if(!st.isDaily){
+    // Einmalig: nur ein Datum
+    st.startDate=dateStr; st.endDate=null;
+    updateRemDateDisplay(sid); renderRemCalendar(sid);
+    // Hint aktualisieren nach Datumsänderung
+    const senior=allSeniors.find(x=>x.id===sid);
+    if(senior) updateReminderHint(sid,senior.timezone);
+    return;
+  }
+  // Täglich: 1. Klick = Start, 2. Klick = Ende, 3. Klick = neuer Start …
+  st.clickCount++;
+  if(st.clickCount%2===1){
+    st.startDate=dateStr; st.endDate=dateStr;
+  } else {
+    if(dateStr>=st.startDate){ st.endDate=dateStr; }
+    else { const tmp=st.startDate; st.startDate=dateStr; st.endDate=tmp; }
+  }
+  updateRemDateDisplay(sid); renderRemCalendar(sid);
+}
+
+function remCalNav(sid,dir){
+  const st=getRemState(sid);
+  st.viewMonth+=dir;
+  if(st.viewMonth<0){st.viewMonth=11;st.viewYear--;}
+  if(st.viewMonth>11){st.viewMonth=0;st.viewYear++;}
+  renderRemCalendar(sid);
+}
+
+function renderRemCalendar(sid){
+  const container=document.getElementById('rem-cal-'+sid);
+  if(!container) return;
+  const st=getRemState(sid);
+  const today=localToday();
+  const year=st.viewYear,month=st.viewMonth;
+  const monthNames=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const dayNames=['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const firstDow=(new Date(year,month,1).getDay()+6)%7; // 0=Mo
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  let html=`<div class="rem-mini-cal-header">
+    <button class="rem-mini-cal-nav" onclick="remCalNav('${sid}',-1)">‹</button>
+    <span class="rem-mini-cal-title">${monthNames[month]} ${year}</span>
+    <button class="rem-mini-cal-nav" onclick="remCalNav('${sid}',1)">›</button>
+  </div><div class="rem-mini-cal-grid">`;
+  dayNames.forEach(d=>html+=`<div class="rem-mini-cal-dow">${d}</div>`);
+  for(let i=0;i<firstDow;i++) html+=`<div class="rem-mini-cal-day rem-empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const isToday=ds===today;
+    const isStart=ds===st.startDate;
+    const isEnd=st.isDaily&&ds===st.endDate;
+    const inRange=st.isDaily&&st.startDate&&st.endDate&&ds>st.startDate&&ds<st.endDate;
+    let cls='rem-mini-cal-day';
+    if(isToday) cls+=' rem-today';
+    if(!st.isDaily&&isStart) cls+=' rem-selected';
+    else if(st.isDaily&&isStart&&isEnd) cls+=' rem-selected';
+    else if(isStart) cls+=' rem-range-start';
+    else if(isEnd) cls+=' rem-range-end';
+    else if(inRange) cls+=' rem-in-range';
+    html+=`<div class="${cls}" onclick="remCalDayClick('${sid}','${ds}')">${d}</div>`;
+  }
+  html+='</div>';
+  container.innerHTML=html;
+}
+
+function addReminder(seniorId){
+  const msg=document.getElementById('rm-'+seniorId).value.trim();
+  if(!msg){ document.getElementById('rm-'+seniorId).focus(); return; }
+  const st=getRemState(seniorId);
+  const time=document.getElementById('rt-'+seniorId).value;
+  // Bei Einmalig muss ein Datum gewählt sein
+  if(!st.isDaily&&!st.startDate){
+    if(!st.calOpen) toggleRemCal(seniorId);
+    const btn=document.getElementById('rem-cal-btn-'+seniorId);
+    if(btn){btn.style.outline='2px solid var(--err)';setTimeout(()=>{btn.style.outline='';},2000);}
+    return;
+  }
+  // Bei Einmalig + heutiges Datum: Zeitvalidierung (min. 5 Min. in der Zukunft)
+  if(!st.isDaily){
+    const today=localToday();
+    const dateToCheck=st.startDate||today;
+    if(dateToCheck===today){
+      const [sh,sm]=time.split(':').map(Number);
+      const now=new Date();
+      const nowMins=now.getHours()*60+now.getMinutes();
+      const selMins=sh*60+sm;
+      const diff=selMins-nowMins;
+      if(diff<5){
+        // Hinweis aktualisieren und blockieren
+        const senior=allSeniors.find(x=>x.id===seniorId);
+        updateReminderHint(seniorId,senior?.timezone||'Europe/Berlin');
+        const timeEl=document.getElementById('rt-'+seniorId);
+        if(timeEl){timeEl.style.borderColor='var(--err)';setTimeout(()=>{timeEl.style.borderColor='';},2500);}
+        return;
+      }
+    }
+  }
+  pendingRemSeniorId=seniorId;
+  document.getElementById('rem-interact-check').checked=true;
+  document.getElementById('rem-interact-overlay').classList.remove('hidden');
+}
+
+function closeRemInteractModal(){
+  document.getElementById('rem-interact-overlay').classList.add('hidden');
+  pendingRemSeniorId=null;
+}
+
+async function confirmAddReminder(){
+  const seniorId=pendingRemSeniorId;
+  if(!seniorId) return;
+  const time=document.getElementById('rt-'+seniorId).value;
+  const msg=document.getElementById('rm-'+seniorId).value.trim();
+  const st=getRemState(seniorId);
+  const requiresInteraction=document.getElementById('rem-interact-check').checked;
+  closeRemInteractModal();
+  const startDate=st.startDate||localToday();
+  const endDate=st.isDaily&&st.endDate&&st.endDate!==st.startDate?st.endDate:null;
+  await fetch('/api/seniors/'+seniorId+'/reminders',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:msg,sendTime:time,isDaily:st.isDaily,startDate,endDate,requiresInteraction})
+  });
+  document.getElementById('rm-'+seniorId).value='';
+  // State + Kalender zurücksetzen
+  delete remState[seniorId];
+  const panel=document.getElementById('rem-cal-panel-'+seniorId);
+  if(panel) panel.style.display='none';
+  const calBtn=document.getElementById('rem-cal-btn-'+seniorId);
+  if(calBtn) calBtn.classList.remove('open');
+  const dailyBtn=document.getElementById('rem-daily-'+seniorId);
+  if(dailyBtn) dailyBtn.classList.add('active');
+  const disp=document.getElementById('rem-date-disp-'+seniorId);
+  if(disp) disp.textContent='';
+  await loadReminders(seniorId);
+}
+
+async function deleteReminder(id,seniorId){
+  await fetch('/api/reminders/'+id,{method:'DELETE'});
+  // Sofort die Reminder-Liste neu laden (ohne Seiten-Reload)
+  await loadReminders(seniorId);
+  // Stats im Hintergrund aktualisieren
+  load(true);
+}
+
+async function sendReminderNow(id,seniorId,button){
+  const feedback=document.getElementById('rem-feedback-'+seniorId);
+  button.disabled=true;
+  try{
+    const response=await fetch('/api/reminders/'+id+'/send',{method:'POST'});
+    if(!response.ok){
+      feedback.textContent=(await response.json()).error||'Die Erinnerung konnte nicht gesendet werden.';
+      await loadReminders(seniorId);
+      return;
+    }
+    feedback.textContent='Demo-Erinnerung gesendet. Die Nachricht finden Sie im Postfach.';
+    await loadReminders(seniorId);
+    await load(true);
+  }catch{
+    feedback.textContent='Die Erinnerung konnte nicht gesendet werden.';
+  }finally{
+    button.disabled=false;
+  }
+}
+
+// ── Co-caregivers ───────────────────────────────────────────────────────────
+async function loadCo(seniorId){
+  const list=document.getElementById('cclist-'+seniorId);
+  try{
+    const rows=await fetch('/api/seniors/'+seniorId+'/co-caregivers').then(r=>r.json());
+    if(!rows.length){list.innerHTML=`<div class="cc-empty">Noch keine Mitberechtigten. Fügen Sie jetzt jemanden hinzu.</div>`;return;}
+    list.innerHTML=rows.map(cc=>{
+      const name=cc.userProfile?esc(cc.userProfile.display_name):'<span style="color:var(--soft);font-style:italic">Kein Account</span>';
+      const sub=cc.userProfile?`<div style="font-size:11px;color:var(--soft)">${esc(cc.userProfile.email)}</div>`:'';
+      const verifiedBadge=cc.phone_verified
+        ?`<span class="cc-verified-badge">✓ Verifiziert</span>`
+        :`<span style="font-size:10px;color:var(--warn);font-weight:500">⚠ Ausstehend</span>`;
+      const verifyBlock=!cc.phone_verified?`
+        <div class="cc-verify">
+          <div>📲 Code wurde per WhatsApp gesendet. Demo-Code:</div>
+          <span class="demo-code">${cc.phone_code||'—'}</span>
+          <div class="cc-verify-row">
+            <input class="cc-verify-input" type="text" id="cc-vcode-${cc.id}" placeholder="6-stelliger Code" maxlength="6" inputmode="numeric"/>
+            <button class="cc-verify-btn" onclick="verifyCo('${seniorId}','${cc.id}')">Bestätigen</button>
+            <button class="cc-resend-btn" onclick="resendCcOtp('${seniorId}','${cc.id}',this)">Neu senden</button>
+          </div>
+          <div id="cc-verr-${cc.id}" style="font-size:11px;color:var(--err);margin-top:4px;display:none"></div>
+        </div>`:'';
+      return `
+      <div class="cc-row" id="ccrow-${cc.id}">
+        <div class="cc-avatar">${cc.userProfile?ini(cc.userProfile.display_name):cc.phone.slice(-2).toUpperCase()}</div>
+        <div class="cc-info">
+          <div class="cc-name">${name} ${verifiedBadge}${sub}</div>
+          <div class="cc-phone">${esc(cc.phone)}</div>
+          ${verifyBlock}
+          <div class="cc-perms">
+            ${cc.user_id?`
+            <label class="perm-toggle on" title="Lesen (automatisch für Kontoinhaber)" style="opacity:.7;cursor:default">
+              <input type="checkbox" checked disabled/> 👁 Lesen
+            </label>
+            <label class="perm-toggle ${cc.can_edit?'on':''}" title="Bearbeiten">
+              <input type="checkbox" ${cc.can_edit?'checked':''} onchange="patchPerm('${seniorId}','${cc.id}','can_edit',this.checked)"/> ✏️ Bearbeiten
+            </label>`
+            :`<span style="font-size:11px;color:var(--soft);font-style:italic">Kein Account · nur WhatsApp</span>`}
+            <label class="perm-toggle ${cc.notifications?'on':''}" title="Benachrichtigungen">
+              <input type="checkbox" ${cc.notifications?'checked':''} onchange="patchPerm('${seniorId}','${cc.id}','notifications',this.checked)"/> 🔔 Benachrichtigungen
+            </label>
+          </div>
+        </div>
+        <button class="cc-del" title="Mitberechtigte/n entfernen" onclick="removeCo('${seniorId}','${cc.id}','${esc(cc.phone)}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg></button>
+      </div>`;
+    }).join('');
+  }catch(e){list.innerHTML=`<div class="cc-empty">Fehler beim Laden.</div>`;}
+}
+
+async function patchPerm(seniorId,ccId,field,value){
+  // optimistic: toggle the label
+  const el=document.querySelector(`#ccrow-${ccId} .perm-toggle input[onchange*="${field}"]`);
+  if(el) el.closest('.perm-toggle').classList.toggle('on',value);
+  await fetch(`/api/seniors/${seniorId}/co-caregivers/${ccId}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({[field]:value?1:0})});
+}
+
+async function removeCo(seniorId,ccId,phone){
+  if(!confirm(`Möchten Sie diese Person (${phone}) wirklich entfernen?\nSie kann danach nicht erneut hinzugefügt werden.`)) return;
+  await fetch(`/api/seniors/${seniorId}/co-caregivers/${ccId}`,{method:'DELETE'});
+  await loadCo(seniorId);
+}
+
+// Add co-caregiver
+async function checkCcPhone(seniorId){
+  const phone=document.getElementById('cc-phone-'+seniorId).value.trim();
+  const profile=document.getElementById('cc-profile-'+seniorId);
+  const err=document.getElementById('cc-err-'+seniorId);
+  const addBtn=document.getElementById('cc-add-btn-'+seniorId);
+  const editRow=document.getElementById('cc-editopt-'+seniorId);
+  profile.style.display='none'; err.style.display='none'; addBtn.disabled=true;
+  if(editRow) editRow.style.display='none';
+  if(!phone){err.textContent='Bitte Telefonnummer eingeben.';err.style.display='block';return;}
+  try{
+    const d=await fetch('/api/check-phone?phone='+encodeURIComponent(phone)).then(r=>r.json());
+    if(d.inUseAsSeniorOwned){err.textContent='Diese Nummer ist bereits als Bedürftige/r in Ihrem Account eingetragen.';err.style.display='block';return;}
+    const hasAccount=!!(d.userProfile||d.inUseAsUser);
+    ccPhoneState[seniorId]={phone,hasAccount};
+    if(hasAccount){
+      const name=d.userProfile?d.userProfile.display_name+' ('+d.userProfile.email+')':'Konto gefunden';
+      profile.className='cc-profile info';
+      profile.innerHTML='✓ '+esc(name)+' · Lesen: automatisch';
+      profile.style.display='block';
+      if(editRow) editRow.style.display='flex';
+    } else {
+      profile.className='cc-profile warn';
+      profile.innerHTML='Kein Account – erhält nur WhatsApp-Benachrichtigungen. Lesen/Bearbeiten nur für Kontoinhaber verfügbar.';
+      profile.style.display='block';
+      if(editRow) editRow.style.display='none';
+    }
+    addBtn.disabled=false;
+  }catch(e){err.textContent='Fehler bei der Prüfung.';err.style.display='block';}
+}
+
+function clearCcProfile(seniorId){
+  const profile=document.getElementById('cc-profile-'+seniorId);
+  const editRow=document.getElementById('cc-editopt-'+seniorId);
+  if(profile) profile.style.display='none';
+  document.getElementById('cc-err-'+seniorId).style.display='none';
+  document.getElementById('cc-add-btn-'+seniorId).disabled=true;
+  if(editRow) editRow.style.display='none';
+  delete ccPhoneState[seniorId];
+}
+
+async function addCo(seniorId){
+  const phone=document.getElementById('cc-phone-'+seniorId).value.trim();
+  const err=document.getElementById('cc-err-'+seniorId);
+  err.style.display='none';
+  const btn=document.getElementById('cc-add-btn-'+seniorId);
+  btn.disabled=true; btn.textContent='…';
+  const state=ccPhoneState[seniorId]||{};
+  const canRead=state.hasAccount?1:0;
+  const editChk=document.getElementById('cc-canedit-'+seniorId);
+  const canEdit=state.hasAccount&&editChk?.checked?1:0;
+  try{
+    const res=await fetch('/api/seniors/'+seniorId+'/co-caregivers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,canRead,canEdit,notifications:1})});
+    const d=await res.json();
+    if(!res.ok){err.textContent=d.error||'Fehler';err.style.display='block';btn.disabled=false;btn.textContent='Hinzufügen';return;}
+    document.getElementById('cc-phone-'+seniorId).value='';
+    clearCcProfile(seniorId);
+    await loadCo(seniorId);
+  }catch(e){err.textContent='Netzwerkfehler';err.style.display='block';}
+  finally{btn.textContent='Hinzufügen';}
+}
+
+async function verifyCo(seniorId,ccId){
+  const input=document.getElementById('cc-vcode-'+ccId);
+  const errEl=document.getElementById('cc-verr-'+ccId);
+  errEl.style.display='none';
+  const code=input.value.trim();
+  if(code.length!==6){errEl.textContent='Bitte den 6-stelligen Code eingeben.';errEl.style.display='block';return;}
+  try{
+    const res=await fetch(`/api/seniors/${seniorId}/co-caregivers/${ccId}/verify`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const d=await res.json();
+    if(!res.ok){errEl.textContent=d.error||'Fehler';errEl.style.display='block';return;}
+    await loadCo(seniorId);
+  }catch(e){errEl.textContent='Netzwerkfehler';errEl.style.display='block';}
+}
+
+async function resendCcOtp(seniorId,ccId,btn){
+  btn.disabled=true; btn.textContent='…';
+  try{
+    const res=await fetch(`/api/seniors/${seniorId}/co-caregivers/${ccId}/resend-otp`,{method:'POST'});
+    const d=await res.json();
+    if(res.ok) await loadCo(seniorId);
+  }catch(e){}
+  finally{btn.disabled=false; btn.textContent='Neu senden';}
+}
+
+// ── Tagesablauf ───────────────────────────────────────────────────────────────
+function fmtTime(ts){return new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}
+// Heutiges Datum im lokalen Datum des Browsers (nicht UTC)
+function localToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+const TL_ICON={
+  checkin_sent:'📋', reminder_attempt:'🔔', alarm:'🚨',
+  response_ok:'✅', response_alarm:'❗', scheduled_reminder:'💊',
+  free_text:'💬', alarm_ack:'🔕',
+  reminder_ok:'✅', reminder_not_yet:'⏰',
+  reminder_followup:'🔔', reminder_alarm:'🚨'
+};
+
+function updateTlFilter(){
+  const sel=document.getElementById('tl-filter');
+  if(!sel) return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Alle Bedürftigen</option>';
+  allSeniors.forEach(s=>{
+    const opt=document.createElement('option');
+    opt.value=s.id; opt.textContent=s.name;
+    if(s.id===cur) opt.selected=true;
+    sel.appendChild(opt);
+  });
+}
+
+async function loadTagesablauf(silent=false){
+  const dateEl=document.getElementById('tl-date');
+  if(!dateEl.value) dateEl.value=localToday();
+  const date=dateEl.value;
+  const filterId=document.getElementById('tl-filter')?.value||'';
+  const container=document.getElementById('tagesablauf-list');
+  if(!silent) container.innerHTML='<div class="tl-empty">Wird geladen…</div>';
+  try{
+    let url='/api/tagesablauf?date='+date;
+    if(filterId) url+='&senior_id='+encodeURIComponent(filterId);
+    const rows=await fetch(url).then(r=>r.json());
+    if(!rows.length){
+      const today=localToday();
+      const msg=date===today?'Heute noch keine Ereignisse.':'Keine Ereignisse an diesem Tag.';
+      container.innerHTML=`<div class="tl-empty">${msg}</div>`;
+      return;
+    }
+    container.innerHTML=rows.map(r=>{
+      const icon=TL_ICON[r.type]||'•';
+      const isMsg=r.type==='free_text';
+      const clickAttr=isMsg?`onclick='showMessage(${JSON.stringify(r.body)})'`:'';
+      // Label automatisch aus Typ wenn nicht gesetzt
+      const labelMap={
+        checkin_sent:'Daily Check gesendet',
+        reminder_attempt:'2. Versuch · Familie informiert',
+        alarm:'Alarm · Familie alarmiert',
+        response_ok:r.label||'Antwort',
+        response_alarm:r.label||'Antwort',
+        scheduled_reminder:'Erinnerung gesendet',
+        free_text:'Freie Nachricht',
+        alarm_ack:'Alarm deaktiviert',
+        reminder_ok:r.label||'Erinnerung erledigt',
+        reminder_not_yet:r.label||'Noch nicht erledigt',
+        reminder_followup:r.label||'Erinnerung wiederholt',
+        reminder_alarm:r.label||'Alarm · Familie alarmiert'
+      };
+      const label=r.label||labelMap[r.type]||r.type;
+      const showBody=isMsg||r.type==='alarm_ack'||r.type==='scheduled_reminder'||r.type==='reminder_followup';
+      const bodyLine=(r.body&&showBody)?
+        `<div class="tl-row-msg">${esc(r.body)}</div>`:'';
+      return `<div class="tl-row type-${r.type}" ${clickAttr}>
+        <div class="tl-row-time">${fmtTime(r.ts)}</div>
+        <div class="tl-row-icon">${icon}</div>
+        <div class="tl-row-body">
+          <div class="tl-row-who">${esc(r.senior_name)}</div>
+          <div class="tl-row-label">${esc(label)}</div>
+          ${bodyLine}
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){
+    container.innerHTML='<div class="tl-empty">Fehler beim Laden.</div>';
+  }
+}
+
+function tlDateOffset(delta){
+  const dateEl=document.getElementById('tl-date');
+  if(!dateEl.value) dateEl.value=localToday();
+  const d=new Date(dateEl.value+'T12:00:00');
+  d.setDate(d.getDate()+delta);
+  dateEl.value=d.toISOString().slice(0,10);
+  loadTagesablauf();
+}
+
+// ── Bearbeiten Modal ──────────────────────────────────────────────────────────
+function openEdit(id){
+  const s=allSeniors.find(x=>x.id===id);
+  if(!s) return;
+  editId=id;
+  document.getElementById('m-name').value=s.name;
+  document.getElementById('m-time').value=s.check_time;
+  document.getElementById('m-tz').value=s.timezone;
+  document.getElementById('m-msg').value=s.check_message||'';
+  document.getElementById('modal-err').style.display='none';
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function closeModal(){document.getElementById('modal-overlay').classList.add('hidden');editId=null;}
+
+async function saveEdit(){
+  const name=document.getElementById('m-name').value.trim();
+  const time=document.getElementById('m-time').value;
+  const tz=document.getElementById('m-tz').value;
+  const msg=document.getElementById('m-msg').value.trim();
+  const errEl=document.getElementById('modal-err');
+  errEl.style.display='none';
+  if(!name){errEl.textContent='Bitte einen Namen eingeben.';errEl.style.display='block';return;}
+  const btn=document.getElementById('modal-save-btn');
+  btn.disabled=true; btn.textContent='Speichern…';
+  try{
+    const res=await fetch('/api/seniors/'+editId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,checkTime:time,timezone:tz,checkMessage:msg||null})});
+    if(!res.ok){const d=await res.json();errEl.textContent=d.error||'Fehler';errEl.style.display='block';return;}
+    closeModal(); load();
+  }catch(e){errEl.textContent='Netzwerkfehler';errEl.style.display='block';}
+  finally{btn.disabled=false;btn.textContent='Speichern';}
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+async function triggerNow(id,btn){
+  const feedback=document.getElementById('dashboard-feedback');
+  const name=allSeniors.find(person=>person.id===id)?.name;
+  btn.disabled=true; btn.textContent='Wird gestartet…';
+  try{
+    const response=await fetch('/api/trigger/'+id,{method:'POST'});
+    if(!response.ok){
+      feedback.textContent=(await response.json()).error||'Der Test-Check-in konnte nicht gestartet werden.';
+      return;
+    }
+    await load();
+    feedback.textContent='Test-Check-in für '+name+' gestartet. Die Nachricht finden Sie im Postfach.';
+  }
+  catch{feedback.textContent='Der Test-Check-in konnte nicht gestartet werden.';}
+  finally{btn.disabled=false; btn.textContent='Check-in testen';}
+}
+
+async function resetAlarm(id,btn){
+  const feedback=document.getElementById('dashboard-feedback');
+  btn.disabled=true; btn.textContent='Wird deaktiviert…';
+  try{
+    const response=await fetch('/api/seniors/'+id+'/reset-alarm',{method:'POST'});
+    if(!response.ok) throw new Error('Alarm reset failed');
+    await load();
+    feedback.textContent='Demo-Alarm deaktiviert.';
+  }catch{feedback.textContent='Der Demo-Alarm konnte nicht deaktiviert werden.';}
+  finally{btn.disabled=false;btn.textContent='Alarm deaktivieren';}
+}
+
+let pendingDelId=null;
+
+function delPerson(id){
+  const name=allSeniors.find(person=>person.id===id)?.name;
+  if(!name) return;
+  pendingDelId=id;
+  document.getElementById('del-name').textContent='„'+name+'"';
+  document.getElementById('del-modal-err').style.display='none';
+  const btn=document.getElementById('del-confirm-btn');
+  btn.disabled=false; btn.textContent='Endgültig löschen';
+  document.getElementById('del-overlay').classList.remove('hidden');
+}
+
+function closeDelModal(){
+  document.getElementById('del-overlay').classList.add('hidden');
+  pendingDelId=null;
+}
+
+async function confirmDelPerson(){
+  if(!pendingDelId) return;
+  const btn=document.getElementById('del-confirm-btn');
+  btn.disabled=true; btn.textContent='Wird gelöscht…';
+  const errEl=document.getElementById('del-modal-err');
+  errEl.style.display='none';
+  try{
+    const res=await fetch('/api/seniors/'+pendingDelId,{method:'DELETE'});
+    const d=await res.json();
+    if(!res.ok){ errEl.textContent=d.error||'Fehler beim Löschen.'; errEl.style.display='block'; btn.disabled=false; btn.textContent='Endgültig löschen'; return; }
+    closeDelModal();
+    load();
+  }catch(e){
+    errEl.textContent='Netzwerkfehler.'; errEl.style.display='block';
+    btn.disabled=false; btn.textContent='Endgültig löschen';
+  }
+}
+
+// ── Nachrichten Popup ─────────────────────────────────────────────────────────
+function showMessage(text){
+  document.getElementById('msg-modal-body').textContent=text;
+  document.getElementById('msg-overlay').classList.remove('hidden');
+}
+function closeMsgModal(){
+  document.getElementById('msg-overlay').classList.add('hidden');
+}
+
+// Inline-Bearbeiten speichern
+async function saveInlineEdit(id, btn){
+  const senior=allSeniors.find(x=>x.id===id);
+  const name=document.getElementById('ef-name-'+id).value.trim();
+  const time=document.getElementById('ef-time-'+id).value;
+  const tz=document.getElementById('ef-tz-'+id).value;
+  const msg=document.getElementById('ef-msg-'+id).value.trim();
+  // Geburtsdatum nur senden wenn kein verknüpfter Account (wird dort selbst verwaltet)
+  const dobEl=document.getElementById('ef-dob-'+id);
+  const dob=(senior && senior.hasLinkedAccount) ? undefined : (dobEl ? dobEl.value||null : null);
+  const errEl=document.getElementById('ef-err-'+id);
+  errEl.style.display='none';
+  if(!name){errEl.textContent='Bitte einen Namen eingeben.';errEl.style.display='block';return;}
+  btn.disabled=true; btn.textContent='Speichern…';
+  const body={name,checkTime:time,timezone:tz,checkMessage:msg||null};
+  if(dob !== undefined) body.dateOfBirth=dob;
+  try{
+    const res=await fetch('/api/seniors/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!res.ok){const d=await res.json();errEl.textContent=d.error||'Fehler';errEl.style.display='block';return;}
+    // Panel schließen & neu laden
+    togglePanel(id,'edit');
+    await load();
+  }catch(e){errEl.textContent='Netzwerkfehler';errEl.style.display='block';}
+  finally{btn.disabled=false;btn.textContent='Speichern';}
+}
+
+// ── Check-in Countdown ────────────────────────────────────────────────────────
+function checkInCountdown(checkTimeStr, timezone) {
+  try {
+    const [h, m] = checkTimeStr.split(':').map(Number);
+    const now = new Date();
+    // Aktuelle Uhrzeit in der Zeitzone des Seniors auslesen
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone, hour:'2-digit', minute:'2-digit', hour12: false
+    }).formatToParts(now);
+    const curH = parseInt(parts.find(p=>p.type==='hour').value);
+    const curM = parseInt(parts.find(p=>p.type==='minute').value);
+    const curMin = curH * 60 + curM;
+    const tgtMin = h * 60 + m;
+    let diffMin, prefix;
+    if (tgtMin > curMin) {
+      diffMin = tgtMin - curMin;
+      prefix = 'heute';
+    } else if (tgtMin === curMin) {
+      return 'gerade jetzt';
+    } else {
+      diffMin = (24 * 60 - curMin) + tgtMin;
+      prefix = 'morgen';
+    }
+    if (diffMin < 60) return `${prefix} in ${diffMin} Min.`;
+    const hours = Math.floor(diffMin / 60);
+    return `${prefix} in ${hours} Std.`;
+  } catch(e) { return ''; }
+}
+
+function updateCheckInHint(id, timezone) {
+  const timeEl = document.getElementById('ef-time-'+id);
+  const hintEl = document.getElementById('ef-time-hint-'+id);
+  if (!timeEl || !hintEl) return;
+  hintEl.textContent = checkInCountdown(timeEl.value, timezone);
+}
+
+function updateReminderHint(id, timezone) {
+  const timeEl = document.getElementById('rt-'+id);
+  const hintEl = document.getElementById('rt-hint-'+id);
+  if (!timeEl || !hintEl) return;
+  const st = remState[id];
+  // Bei einmaliger Erinnerung + heutiges Datum: Vergangenheits-/Validierungscheck
+  if (st && !st.isDaily && st.startDate && st.startDate === localToday()) {
+    const [sh, sm] = timeEl.value.split(':').map(Number);
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const selMins = sh * 60 + sm;
+    const diff = selMins - nowMins;
+    hintEl.style.cssText = 'font-size:11px;padding:2px 8px;display:inline-block;';
+    if (diff <= 0) {
+      const ago = Math.abs(diff);
+      hintEl.textContent = ago >= 60 ? `Vergangen vor ${Math.floor(ago/60)} Std.` : `Vergangen vor ${Math.max(1,ago)} Min.`;
+      hintEl.style.background = 'var(--errs)'; hintEl.style.color = 'var(--err)'; hintEl.style.borderRadius = '20px';
+    } else if (diff < 5) {
+      hintEl.textContent = `Mindestens 5 Min. Abstand nötig`;
+      hintEl.style.background = 'var(--warns)'; hintEl.style.color = 'var(--warn)'; hintEl.style.borderRadius = '20px';
+    } else {
+      hintEl.textContent = `heute in ${diff < 60 ? diff+' Min.' : Math.floor(diff/60)+' Std.'}`;
+      hintEl.style.background = 'var(--as)'; hintEl.style.color = 'var(--accent)'; hintEl.style.borderRadius = '20px';
+    }
+    return;
+  }
+  // Normal: Tagesablauf-Countdown
+  hintEl.style.cssText = '';
+  hintEl.textContent = checkInCountdown(timeEl.value, timezone);
+}
+
+// Countdown beim Öffnen des Panels initialisieren
+function initCheckInHints() {
+  allSeniors.forEach(s => {
+    const hintEl = document.getElementById('ef-time-hint-'+s.id);
+    if (hintEl) hintEl.textContent = checkInCountdown(s.check_time, s.timezone);
+  });
+}
+
+// ── Telefonnummer ändern ──────────────────────────────────────────────────────
+function togglePhoneChange(id) {
+  const box = document.getElementById('ef-phone-box-'+id);
+  const isHidden = box.style.display === 'none';
+  box.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) document.getElementById('ef-new-phone-'+id).focus();
+  // State zurücksetzen beim Öffnen
+  if (isHidden) {
+    document.getElementById('ef-otp-wrap-'+id).style.display = 'none';
+    document.getElementById('ef-phone-err-'+id).style.display = 'none';
+    document.getElementById('ef-new-phone-'+id).value = '';
+    if (document.getElementById('ef-otp-'+id)) document.getElementById('ef-otp-'+id).value = '';
+  }
+}
+
+async function initiatePhoneChange(id) {
+  const phone = document.getElementById('ef-new-phone-'+id).value.trim();
+  const errEl = document.getElementById('ef-phone-err-'+id);
+  errEl.style.display = 'none';
+  if (!phone) { errEl.textContent = 'Bitte eine Nummer eingeben.'; errEl.style.display = 'block'; return; }
+  try {
+    const res = await fetch('/api/seniors/'+id+'/change-phone/initiate', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({newPhone: phone})
+    });
+    const d = await res.json();
+    if (!res.ok) { errEl.textContent = d.error || 'Fehler'; errEl.style.display = 'block'; return; }
+    document.getElementById('ef-otp-wrap-'+id).style.display = 'block';
+    if (d.demoCode) document.getElementById('ef-otp-'+id).value = d.demoCode;
+  } catch(e) { errEl.textContent = 'Netzwerkfehler'; errEl.style.display = 'block'; }
+}
+
+async function verifyPhoneChange(id) {
+  const code = document.getElementById('ef-otp-'+id).value.trim();
+  const errEl = document.getElementById('ef-phone-err-'+id);
+  errEl.style.display = 'none';
+  if (!code) return;
+  try {
+    const res = await fetch('/api/seniors/'+id+'/change-phone/verify', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({code})
+    });
+    const d = await res.json();
+    if (!res.ok) { errEl.textContent = d.error || 'Falscher Code'; errEl.style.display = 'block'; return; }
+    // Nummer sofort in der Anzeige aktualisieren
+    const dispEl = document.getElementById('ef-phone-display-'+id);
+    if (dispEl && d.newPhone) dispEl.textContent = d.newPhone;
+    document.getElementById('ef-phone-box-'+id).style.display = 'none';
+    await load();
+  } catch(e) { errEl.textContent = 'Netzwerkfehler'; errEl.style.display = 'block'; }
+}
+
+// Auto-Refresh: läuft immer, pausiert nur wenn ein Eingabefeld fokussiert ist
+setInterval(()=>{
+  const anyFocus=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+  if(!anyFocus){
+    load(true); // silent=true → kein Scroll-Jump
+    // Offene Erinnerungs-Panels sofort neu laden (Badge "Wartet auf Antwort" aktualisieren)
+    for(const [sid,panel] of openPanels){
+      if(panel==='rem'&&!document.getElementById('remlist-'+sid)?.contains(document.activeElement)) loadReminders(sid);
+    }
+  }
+},5000);
+
+// Zeit-Hints (morgen in X Std.) live aktualisieren ohne Seiten-Reload
+setInterval(()=>{
+  document.querySelectorAll('[data-time-hint]').forEach(el=>{
+    const t=el.dataset.timeHint, tz=el.dataset.tz;
+    if(t&&tz) el.textContent=checkInCountdown(t,tz);
+  });
+  allSeniors.forEach(s=>{
+    const tEl=document.getElementById('ef-time-'+s.id);
+    const hEl=document.getElementById('ef-time-hint-'+s.id);
+    if(tEl&&hEl) hEl.textContent=checkInCountdown(tEl.value,s.timezone);
+    const rtEl=document.getElementById('rt-'+s.id);
+    const rtHEl=document.getElementById('rt-hint-'+s.id);
+    if(rtEl&&rtHEl) updateReminderHint(s.id,s.timezone);
+  });
+},60000);
+</script>
+<script src="push-init.js"></script>
+</body>
+</html>

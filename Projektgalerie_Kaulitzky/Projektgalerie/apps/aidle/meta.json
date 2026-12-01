@@ -1,0 +1,9 @@
+{
+  "title": "AIdle",
+  "subtitle": "Vier Rennstrecken für selbstfahrende Autos",
+  "description": "Trainiere eine KI-Flotte auf vier Strecken. Jeder Crash bringt Watts für neue Autos oder mehr Tempo. Die besten neuronalen Netze fahren in der nächsten Runde weiter.",
+  "tech": ["Godot 4.6", "GDScript", "Neuronales Netz", "Genetischer Algorithmus"],
+  "repo": "https://github.com/Boscooooooo/AIdle",
+  "kind": "game",
+  "accent": "#f472b6"
+}

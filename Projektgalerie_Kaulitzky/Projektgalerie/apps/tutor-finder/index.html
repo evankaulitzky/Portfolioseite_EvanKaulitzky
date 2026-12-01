@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TutorFinder · Tutoring workspace</title>
+<meta name="description" content="Find tutors, book learning sessions and try a two-sided tutoring workspace with fictional demo data.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="stage">
+  <header class="brand-bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">TF</span>
+      <span>TutorFinder</span>
+    </div>
+    <div class="account-bar">
+      <span id="accountName"></span>
+      <button type="button" class="btn-outline" id="switchRole" data-act="switchDemo" hidden></button>
+    </div>
+  </header>
+  <div class="workspace">
+    <main class="screen" id="screen"></main>
+    <div class="heads" id="heads" aria-live="polite"></div>
+    <dialog class="dialog" id="dialog" aria-labelledby="dialogTitle"></dialog>
+    <div class="snackbar-layer" id="snackbar" aria-live="polite"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

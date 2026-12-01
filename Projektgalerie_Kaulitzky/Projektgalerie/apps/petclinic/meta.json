@@ -1,0 +1,9 @@
+{
+  "title": "Petclinic",
+  "subtitle": "Tierarztpraxis-Verwaltung mit Angular & Spring Boot",
+  "description": "Teamprojekt im DevOps-Kurs: eine Angular-Oberfläche für die klassische Spring-Petclinic, mit der Besitzer, Haustiere, Besuche, Tierärzte, Tierarten und Fachgebiete verwaltet werden. Im Original spricht das Frontend mit einer Spring-Boot-REST-API; in dieser Galerie-Version läuft stattdessen eine Mock-API im Browser, die alle CRUD-Operationen mit den bekannten Demo-Daten nachbildet. Änderungen bleiben lokal im Browser gespeichert.",
+  "tech": ["Angular", "TypeScript", "Angular Material", "Bootstrap", "Spring Boot", "REST", "Java"],
+  "repo": "https://github.com/MI-Teamwork/DevOpsPetclinicAngular",
+  "kind": "web-app",
+  "accent": "#6db33f"
+}

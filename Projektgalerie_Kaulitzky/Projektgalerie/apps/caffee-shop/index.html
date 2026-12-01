@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183f34">
+  <title>CoffeeShop · Kaffee bestellen</title>
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/mock-api.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#router-outlet">Zum Inhalt</a>
+  <header class="topbar">
+    <div class="frame topbar-content">
+      <a class="brand" href="#/" aria-label="CoffeeShop Startseite">Coffee<span>Shop</span></a>
+      <nav aria-label="Hauptnavigation">
+        <a href="#/menu2-component" data-route="menu">Karte</a>
+        <a href="#/registrierung-component" data-route="account" id="account-link">Konto</a>
+        <a class="cart-link" href="#/warenkorb" data-route="cart">Warenkorb <span class="cart-count" id="cart-count">0</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame" id="router-outlet" tabindex="-1"></main>
+  <footer class="footer">
+    <div class="frame footer-content">
+      <a class="brand" href="#/">Coffee<span>Shop</span></a>
+      <p>Galeriedemo · Bestellungen und Zahlungen werden simuliert.</p>
+    </div>
+  </footer>
+  <div class="visually-hidden" id="shop-status" role="status" aria-atomic="true"></div>
+  <noscript><p class="frame">Aktiviere JavaScript, um die Getränkekarte zu nutzen.</p></noscript>
+</body>
+</html>
