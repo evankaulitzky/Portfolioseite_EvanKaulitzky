@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Super High · Spiel</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="game-screen">
+    <header class="game-header">
+        <div class="game-heading">
+            <a class="wordmark" href="index.html">SUPER <span>HIGH</span></a>
+            <span id="level-label" aria-live="polite">Spiel lädt …</span>
+        </div>
+        <div class="game-actions">
+            <button class="button secondary" id="sound-button" type="button" aria-pressed="true">Ton an</button>
+            <button class="button secondary" id="pause-button" type="button" title="Pause (P)" disabled>Pause</button>
+        </div>
+        <progress id="route-progress" aria-label="Fortschritt im Level" max="100" value="0"></progress>
+    </header>
+    <main class="play-area">
+        <div id="game" tabindex="0" aria-label="Spielfläche. Mit den Pfeiltasten laufen, mit Pfeil hoch oder Leertaste springen und mit P pausieren."></div>
+    </main>
+    <footer class="game-footer">
+        <div class="game-info">
+            <p id="objective">Die Welt wird geladen …</p>
+            <p id="notice" aria-live="polite"></p>
+        </div>
+        <div class="game-status">
+            <strong id="item-count" aria-live="polite">0 / 4 Items</strong>
+            <span id="effect-status">Keine aktive Wirkung</span>
+            <span id="effect-countdown" role="timer" aria-label="Restzeit der Wirkung" hidden></span>
+        </div>
+        <p class="controls-hint keyboard-hint"><kbd>←</kbd> <kbd>→</kbd> Laufen <span aria-hidden="true">·</span> <kbd>↑</kbd> / <kbd>Leertaste</kbd> Springen</p>
+        <div class="touch-controls" aria-label="Touch-Steuerung">
+            <button class="button secondary" type="button" data-action="left" aria-label="Nach links laufen">←</button>
+            <button class="button secondary" type="button" data-action="right" aria-label="Nach rechts laufen">→</button>
+            <button class="button primary" type="button" data-action="jump" aria-label="Springen">↑ Springen</button>
+        </div>
+    </footer>
+    <dialog id="game-dialog" class="menu-panel" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+        <h1 id="dialog-title">Pausiert</h1>
+        <p id="dialog-message"></p>
+        <div class="actions">
+            <button class="button primary" id="resume-button" type="button" hidden>Weiterspielen</button>
+            <button class="button secondary" id="game-over-sound" type="button" aria-pressed="true" hidden>Ton an</button>
+            <a class="button secondary" href="game.html">Neu starten</a>
+            <a class="button secondary" href="index.html">Zum Menü</a>
+        </div>
+    </dialog>
+    <script src="phaser.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

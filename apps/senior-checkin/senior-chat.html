@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Mein Chat – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--bg:#f4f1f8;--surface:#fefcff;--ink:#1e1a2e;--soft:#635d78;--line:#ddd8ea;--accent:#6c47d4;--as:#ede8fb;--ok:#2d7a4f;--oks:#dff2e9;--warn:#854f0b;--warns:#faeeda;--err:#a32d2d;--errs:#fcebeb;--wa-bg:#e8e2f4;--wa-out:#d4f5c4;--wa-in:#fff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100vh;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;}
+
+/* Nav */
+body{padding-top:62px;}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:rgba(244,241,248,.95);backdrop-filter:blur(8px);position:fixed;top:0;left:0;right:0;z-index:100;transition:padding .25s,box-shadow .25s;}
+.nav.shrunk{padding-top:8px;padding-bottom:8px;box-shadow:0 2px 12px rgba(108,71,212,.1);}
+.logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);}
+.logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.nav-right{display:flex;align-items:center;gap:10px;}
+.nav-user{font-size:13px;color:var(--soft);}
+.nav-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--soft);text-decoration:none;font-size:17px;transition:background .15s;border:1.5px solid var(--line);}
+.nav-icon:hover{background:var(--bg);color:var(--ink);}
+.nav-icon.active{background:var(--as);color:var(--accent);border-color:var(--as);}
+.nav-btn{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;color:var(--soft);cursor:pointer;font-family:inherit;}
+.nav-btn:hover{background:var(--bg);color:var(--ink);}
+
+/* Shell */
+.shell{height:calc(100vh - 62px);display:flex;flex-direction:column;max-width:720px;margin:0 auto;}
+
+/* Chat header */
+.chat-head{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.chat-avatar{width:42px;height:42px;border-radius:50%;background:var(--as);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:17px;font-weight:500;flex-shrink:0;}
+.chat-info .cname{font-size:15px;font-weight:500;}
+.chat-info .csub{font-size:12px;color:var(--soft);margin-top:2px;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:4px;}
+
+/* Messages */
+.chat-body{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:8px;background:var(--wa-bg);
+  background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.2) 0%,transparent 50%);}
+
+.bubble-wrap{display:flex;flex-direction:column;}
+.bubble-wrap.out{align-items:flex-end;}
+.bubble-wrap.in{align-items:flex-start;}
+.bubble-wrap.self{align-items:flex-end;}
+
+.bubble{max-width:78%;padding:9px 13px;border-radius:12px;font-size:14px;line-height:1.5;word-wrap:break-word;position:relative;}
+.bubble-wrap.out .bubble{background:var(--surface);border-bottom-right-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);color:var(--ink);}
+.bubble-wrap.in .bubble{background:var(--wa-in);border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.bubble-wrap.self .bubble{background:#d4f5c4;border-bottom-right-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
+.bubble.system{background:var(--as);color:var(--accent);font-size:13px;text-align:center;border-radius:10px;max-width:90%;align-self:center;}
+.bubble .ts{display:block;font-size:10px;color:var(--soft);margin-top:4px;text-align:right;opacity:.7;}
+.bubble.check{background:#e8f0fe;border-left:3px solid #3b5bdb;}
+.bubble.reminder{background:var(--warns);border-left:3px solid var(--warn);}
+.bubble.hilfe{background:var(--errs);border-left:3px solid var(--err);}
+.bubble.ok-response{background:var(--oks);border-left:3px solid var(--ok);}
+
+.bubble-label{font-size:10px;color:var(--soft);margin-bottom:3px;padding:0 4px;}
+
+.day-sep{text-align:center;font-size:11px;color:var(--soft);margin:6px 0;display:flex;align-items:center;gap:10px;}
+.day-sep::before,.day-sep::after{content:'';flex:1;height:1px;background:var(--line);opacity:.5;}
+
+/* Pending actions */
+.pending-bar{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;flex-shrink:0;}
+.pending-label{font-size:12px;color:var(--soft);margin-bottom:8px;font-weight:500;}
+.pending-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.btn-yes{background:var(--oks);color:var(--ok);border:1.5px solid rgba(45,122,79,.2);border-radius:10px;padding:10px 18px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;flex:1;min-width:120px;transition:opacity .15s;}
+.btn-yes:hover{opacity:.8;}
+.btn-no{background:var(--errs);color:var(--err);border:1.5px solid rgba(163,45,45,.2);border-radius:10px;padding:10px 18px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;flex:1;min-width:120px;transition:opacity .15s;}
+.btn-no:hover{opacity:.8;}
+.btn-hilfe{background:#fff0f0;color:#c0392b;border:1.5px solid rgba(192,57,43,.2);border-radius:10px;padding:10px 14px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;}
+.btn-hilfe:hover{background:#fce4e4;}
+
+/* Message input */
+.compose-bar{background:var(--surface);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0;}
+.compose-input{flex:1;padding:10px 14px;border:1.5px solid var(--line);border-radius:999px;font-family:inherit;font-size:14px;background:var(--bg);color:var(--ink);resize:none;outline:none;max-height:120px;overflow-y:auto;}
+.compose-input:focus{border-color:var(--accent);}
+.btn-send{width:40px;height:40px;background:var(--accent);color:#fff;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .15s;flex-shrink:0;}
+.btn-send:hover{background:#5a38b8;}
+.btn-send:disabled{opacity:.4;cursor:not-allowed;}
+
+.loading{text-align:center;padding:40px;color:var(--soft);font-size:14px;}
+.empty{text-align:center;padding:60px 20px;color:var(--soft);}
+.empty p{font-size:14px;line-height:1.6;}
+
+@media(max-width:480px){
+  .nav{padding:12px 14px;}
+  .chat-body{padding:12px 14px;}
+  .pending-bar{padding:10px 12px;}
+  .compose-bar{padding:8px 12px;}
+}
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body class="conversation-page senior-page">
+
+<div class="nav" id="nav">
+  <a class="logo" href="dashboard.html"><div class="logo-icon" aria-hidden="true">🩵</div>Daily Care Assistant</a>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-user"></span>
+    <a href="senior-chat.html" class="nav-icon active" title="Mein Chat">💬</a>
+    <a href="settings.html" class="nav-icon" title="Einstellungen">⚙️</a>
+    <button class="nav-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="chat-head" id="chat-head" style="display:none">
+    <div class="chat-avatar" id="chat-avatar">?</div>
+    <div class="chat-info">
+      <div class="cname" id="chat-name">–</div>
+      <div class="csub"><span class="status-dot"></span>Mein Daily Check</div>
+    </div>
+  </div>
+
+  <div class="chat-body" id="chat-body">
+    <div class="loading">Nachrichten werden geladen…</div>
+  </div>
+
+  <div id="pending-bar" style="display:none" class="pending-bar">
+    <div class="pending-label" id="pending-label">Bitte antworten:</div>
+    <div class="pending-actions" id="pending-actions"></div>
+  </div>
+
+  <div class="compose-bar">
+    <textarea class="compose-input" id="compose" placeholder="Nachricht schreiben…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="btn-send" id="btn-send" onclick="sendMessage()" title="Senden">➤</button>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let seniorData = null;
+let pollTimer = null;
+
+// Nav scroll shrink
+(function(){let py=0,shrunk=false,raf=false;const n=document.getElementById('nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+async function logout(){
+  await fetch('/api/auth/logout',{method:'POST'});
+  location.replace('login.html');
+}
+
+// Auth
+fetch('/api/auth/me').then(r=>{
+  if(!r.ok) return location.replace('login.html');
+  return r.json();
+}).then(u=>{
+  if(!u) return;
+  currentUser = u;
+  document.getElementById('nav-user').textContent = u.display_name||u.email;
+  if(!u.seniorId){
+    // Kein Senior-Profil → zur Inbox weiterleiten
+    location.replace('inbox.html');
+    return;
+  }
+  loadChat();
+  pollTimer = setInterval(loadChat, 30000);
+}).catch(()=>location.replace('login.html'));
+
+async function loadChat(){
+  try{
+    const r = await fetch('/api/senior/me');
+    if(!r.ok) return;
+    seniorData = await r.json();
+    renderChat();
+  }catch(e){}
+}
+
+function fmt(ts){
+  const d = new Date(ts);
+  return d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+}
+
+function kindLabel(kind){
+  const map={
+    'check':'Daily Check-in',
+    'reminder':'Erinnerung',
+    'alert':'Alarm',
+    'verification':'Verifizierung',
+    'info':'Info',
+    'senior_message':'Deine Nachricht',
+    'incoming':'Deine Antwort (WhatsApp)',
+    'reminder_response':'Erinnerungsantwort',
+    'hilfe':'Hilferuf',
+    'answer':'Antwort',
+  };
+  return map[kind]||kind;
+}
+
+function renderChat(){
+  const {senior, messages, pendingCheck, pendingReminders} = seniorData;
+
+  // Header
+  const head = document.getElementById('chat-head');
+  head.style.display = 'flex';
+  document.getElementById('chat-avatar').textContent = senior.name.split(' ').map(p=>p[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('chat-name').textContent = senior.name;
+
+  // Messages
+  const body = document.getElementById('chat-body');
+  const wasAtBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+  body.innerHTML = '';
+
+  if(!messages.length){
+    body.innerHTML = '<div class="empty"><p>Noch keine Nachrichten.<br/>Dein erster Daily Check-in wird automatisch gesendet.</p></div>';
+  } else {
+    let lastDay = '';
+    messages.forEach(m=>{
+      const day = new Date(m.ts).toLocaleDateString('de-DE');
+      if(day !== lastDay){
+        const sep = document.createElement('div');
+        sep.className = 'day-sep';
+        sep.textContent = fmtDate(m.ts);
+        body.appendChild(sep);
+        lastDay = day;
+      }
+      body.appendChild(buildBubble(m));
+    });
+  }
+
+  // Scroll to bottom on first load or if was at bottom
+  if(wasAtBottom || !messages.length || seniorData._firstLoad){
+    body.scrollTop = body.scrollHeight;
+    seniorData._firstLoad = false;
+  }
+
+  // Pending actions
+  renderPendingBar(pendingCheck, pendingReminders);
+}
+
+function buildBubble(m){
+  const wrap = document.createElement('div');
+  const isOut = m.direction === 'out';
+  const isIn  = m.direction === 'in';
+  const isSelf= m.direction === 'senior';
+
+  wrap.className = 'bubble-wrap ' + (isOut ? 'out' : isSelf ? 'self' : 'in');
+
+  const label = document.createElement('div');
+  label.className = 'bubble-label';
+  label.textContent = isOut ? kindLabel(m.kind) : (isSelf ? 'Du (App)' : 'Du (WhatsApp)');
+  wrap.appendChild(label);
+
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  if(m.kind==='check') b.classList.add('check');
+  else if(m.kind==='reminder') b.classList.add('reminder');
+  else if(m.kind==='hilfe') b.classList.add('hilfe');
+  else if(m.kind==='incoming'&&m.body.toLowerCase().startsWith('ja')) b.classList.add('ok-response');
+
+  b.textContent = m.body;
+  const ts = document.createElement('span');
+  ts.className = 'ts';
+  ts.textContent = fmt(m.ts);
+  b.appendChild(ts);
+  wrap.appendChild(b);
+  return wrap;
+}
+
+function renderPendingBar(pendingCheck, pendingReminders){
+  const bar = document.getElementById('pending-bar');
+  const label = document.getElementById('pending-label');
+  const actions = document.getElementById('pending-actions');
+  actions.innerHTML = '';
+
+  const hasCheck = !!pendingCheck;
+  const hasReminders = pendingReminders && pendingReminders.length > 0;
+
+  if(!hasCheck && !hasReminders){
+    bar.style.display = 'none';
+    // Still show Hilfe button standalone
+    bar.style.display = 'flex';
+    bar.style.justifyContent = 'flex-start';
+    label.style.display = 'none';
+    const hilfeBtn = document.createElement('button');
+    hilfeBtn.className = 'btn-hilfe';
+    hilfeBtn.textContent = '🆘 Hilfe senden';
+    hilfeBtn.onclick = sendHilfe;
+    actions.appendChild(hilfeBtn);
+    return;
+  }
+
+  bar.style.display = 'block';
+  label.style.display = 'block';
+
+  if(hasCheck){
+    label.textContent = '🔔 Daily Check-in wartet auf Deine Antwort:';
+    const yes = document.createElement('button');
+    yes.className = 'btn-yes';
+    yes.textContent = '✅ Ja, alles gut';
+    yes.onclick = () => reply('yes', pendingCheck.id, null);
+    const no = document.createElement('button');
+    no.className = 'btn-no';
+    no.textContent = '❌ Nein, Hilfe';
+    no.onclick = () => reply('no', pendingCheck.id, null);
+    actions.appendChild(yes);
+    actions.appendChild(no);
+  } else if(hasReminders){
+    const rem = pendingReminders[0];
+    label.textContent = `⏰ Erinnerung: ${rem.rem_message}`;
+    const yes = document.createElement('button');
+    yes.className = 'btn-yes';
+    yes.textContent = '✅ Erledigt';
+    yes.onclick = () => reply('yes', null, rem.id);
+    const no = document.createElement('button');
+    no.className = 'btn-no';
+    no.textContent = '⏰ Später';
+    no.onclick = () => reply('no', null, rem.id);
+    actions.appendChild(yes);
+    actions.appendChild(no);
+  }
+
+  const hilfe = document.createElement('button');
+  hilfe.className = 'btn-hilfe';
+  hilfe.textContent = '🆘 Hilfe';
+  hilfe.onclick = sendHilfe;
+  actions.appendChild(hilfe);
+}
+
+async function reply(answer, eventId, reminderId){
+  const body = {answer};
+  if(eventId) body.eventId = eventId;
+  if(reminderId) body.reminderId = reminderId;
+  const btn = answer === 'yes' ? document.querySelector('.btn-yes') : document.querySelector('.btn-no');
+  if(btn){ btn.disabled = true; btn.textContent = '…'; }
+  try{
+    const r = await fetch('/api/senior/me/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.ok) await loadChat();
+  }catch(e){}
+}
+
+async function sendHilfe(){
+  const btn = document.querySelector('.btn-hilfe');
+  if(btn){ btn.disabled = true; btn.textContent = 'Wird gesendet…'; }
+  try{
+    const r = await fetch('/api/senior/me/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answer:'hilfe'})});
+    if(r.ok) await loadChat();
+  }catch(e){}
+  if(btn){ btn.disabled = false; btn.textContent = '🆘 Hilfe senden'; }
+}
+
+async function sendMessage(){
+  const input = document.getElementById('compose');
+  const text = input.value.trim();
+  if(!text) return;
+  const btn = document.getElementById('btn-send');
+  btn.disabled = true;
+  try{
+    const r = await fetch('/api/senior/me/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body:text})});
+    if(r.ok){
+      input.value = '';
+      input.style.height = '';
+      await loadChat();
+    }
+  }catch(e){}
+  btn.disabled = false;
+}
+
+function handleKey(e){
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el){
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+</script>
+</body>
+</html>

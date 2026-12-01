@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inbox – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --bg: #f4f1f8;
+    --surface: #fefcff;
+    --ink: #1e1a2e;
+    --ink-soft: #635d78;
+    --line: #ddd8ea;
+    --accent: #6c47d4;
+    --accent-soft: #ede8fb;
+    --success: #2d7a4f;
+    --success-soft: #dff2e9;
+    --danger: #a32d2d;
+    --danger-soft: #fcebeb;
+    --wa-bg: #e8e2f4;
+    --wa-out: #d4f5c4;
+    --wa-in: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); height: 100vh; }
+
+  /* ── Nav ── */
+  body{padding-top:62px;}
+  .nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 32px; border-bottom: 1px solid var(--line); background: rgba(244,241,248,.95); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; right: 0; z-index: 100; transition: padding .25s ease, box-shadow .25s ease; }
+  .nav.shrunk { padding-top: 10px; padding-bottom: 10px; box-shadow: 0 2px 12px rgba(108,71,212,.1); }
+  .nav.shrunk .logo { font-size: 16px; }
+  .nav.shrunk .logo-icon { width: 20px; height: 20px; font-size: 10px; }
+  .nav-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); text-decoration: none; font-size: 17px; transition: background .15s; border: 1.5px solid var(--line); }
+  .nav-icon:hover { background: var(--bg); color: var(--ink); }
+  .nav-icon.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+  .logo { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; display:flex; align-items:center; gap:8px; }
+  .logo-icon { width:26px; height:26px; background:var(--accent); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .nav-links a { color: var(--ink-soft); text-decoration: none; font-size: 14px; margin-left: 20px; }
+  .nav-links a.active { color: var(--ink); font-weight: 500; }
+
+  /* ── Shell ── */
+  .shell { display: grid; grid-template-columns: 220px 1fr; height: calc(100vh - 62px); }
+
+  /* ── Sidebar ── */
+  .sidebar { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  .sidebar-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .sidebar-head h2 { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 500; margin: 0 0 2px; }
+  .sidebar-head p { font-size: 12px; color: var(--ink-soft); margin: 0; }
+  .chat-list { flex: 1; overflow-y: auto; }
+
+  .chat-item { padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 11px; align-items: center; transition: background 0.1s; }
+  .chat-item:hover { background: var(--bg); }
+  .chat-item.active { background: var(--accent-soft); }
+  .chat-item:last-child { border-bottom: none; }
+  .chat-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500; flex-shrink: 0; }
+  .chat-item.active .chat-avatar { background: var(--accent); color: white; }
+  .chat-meta { min-width: 0; flex: 1; }
+  .chat-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-preview { font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .badge { border-radius: 999px; font-size: 10px; font-weight: 500; padding: 2px 6px; flex-shrink: 0; }
+  .badge.code { background: var(--success-soft); color: var(--success); border: 1px solid rgba(45,122,79,0.2); }
+  .sidebar-empty { padding: 40px 16px; text-align: center; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+  .sidebar-empty a { color: var(--accent); text-decoration: none; font-weight: 500; }
+
+  /* ── Chat window ── */
+  .chat-window { background: var(--wa-bg); display: flex; flex-direction: column;
+    background-image: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.25) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(108,71,212,0.06) 0%, transparent 50%); }
+  .chat-head { background: var(--surface); padding: 13px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .chat-head-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500; }
+  .chat-head-info .cname { font-size: 14px; font-weight: 500; }
+  .chat-head-info .cstatus { font-size: 11px; color: var(--ink-soft); }
+
+  .chat-body { flex: 1; padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+
+  .bubble { max-width: 72%; padding: 9px 13px; border-radius: 12px; font-size: 14px; line-height: 1.5; word-wrap: break-word; }
+  .bubble.in  { background: var(--wa-in);  align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .bubble.out { background: var(--wa-out); align-self: flex-end;   border-bottom-right-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .bubble.verification { background: var(--accent-soft); color: #3d2480; border: 1px solid rgba(108,71,212,0.2); }
+  .bubble.alert    { background: var(--danger-soft); color: var(--danger); font-weight: 500; }
+  .bubble.reminder { background: #faeeda; color: #854f0b; }
+  .bubble .ts { display: block; font-size: 10px; color: var(--ink-soft); margin-top: 4px; text-align: right; opacity: 0.65; }
+
+  .day-sep { text-align: center; font-size: 11px; color: var(--ink-soft); margin: 8px 0; display: flex; align-items: center; gap: 10px; }
+  .day-sep::before, .day-sep::after { content:''; flex:1; height:1px; background: var(--line); opacity:0.6; }
+
+  /* ── Input ── */
+  .chat-input-area { background: var(--surface); border-top: 1px solid var(--line); flex-shrink: 0; }
+  .quick-replies { padding: 8px 14px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+  .quick-reply { background: var(--bg); border: 1px solid var(--line); padding: 5px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; font-family: inherit; color: var(--ink-soft); transition: all 0.1s; }
+  .quick-reply:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+  .chat-input { display: flex; gap: 10px; padding: 10px 14px 14px; align-items: center; }
+  .chat-input input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 999px; font-family: inherit; font-size: 14px; background: var(--bg); color: var(--ink); }
+  .chat-input input:focus { outline: none; border-color: var(--accent); }
+  .chat-input input:disabled { opacity: 0.5; cursor: not-allowed; }
+  .chat-input button { background: var(--accent); color: white; border: none; padding: 0 20px; height: 40px; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; flex-shrink: 0; }
+  .chat-input button:hover { background: #5a38b8; }
+
+  /* ── Empty ── */
+  .empty-chat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink-soft); text-align: center; padding: 40px; }
+  .empty-chat .icon { font-size: 40px; margin-bottom: 16px; }
+  .empty-chat h3 { font-family: 'Fraunces', serif; font-weight: 500; color: var(--ink); margin: 0 0 8px; font-size: 20px; }
+  .empty-chat p { font-size: 13px; line-height: 1.6; margin: 0; }
+
+  @media (max-width: 480px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .nav { padding: 14px 16px; }
+    .bubble { max-width: 85%; }
+  }
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body class="conversation-page inbox-page">
+
+<div class="nav" id="nav">
+  <a class="logo" href="dashboard.html" style="font-family:'Fraunces',serif;font-size:20px;font-weight:500;letter-spacing:-.02em;text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;transition:font-size .25s;"><div class="logo-icon" aria-hidden="true" style="transition:all .25s;flex-shrink:0;">🩵</div>Daily Care Assistant</a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span id="nav-user" style="font-size:13px;color:var(--ink-soft);"></span>
+    <a href="chat.html" class="nav-icon" id="chat-nav-icon" title="Chat">💬</a>
+    <a href="settings.html" class="nav-icon" title="Einstellungen">⚙️</a>
+    <button onclick="logout()" style="background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;color:var(--ink-soft);cursor:pointer;font-family:inherit;">Abmelden</button>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <h2>WhatsApp-Postfach</h2>
+      <p>Antworten im Demo-Chat simulieren</p>
+    </div>
+    <div class="chat-list" id="chat-list">
+      <div class="sidebar-empty">Nachrichten werden geladen…</div>
+    </div>
+  </div>
+
+  <div class="chat-window" id="chat-window">
+    <div class="empty-chat">
+      <div class="icon">🩵</div>
+      <h3>Gespräch auswählen</h3>
+      <p>Wählen Sie eine Person, um die simulierten WhatsApp-Nachrichten anzuzeigen.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Nav scroll shrink
+(function(){let py=0,shrunk=false,raf=false;const n=document.getElementById('nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+// Auth check
+fetch('/api/auth/me').then(r=>{
+  if(!r.ok) return location.replace('login.html');
+  return r.json();
+}).then(u=>{
+  if(!u) return;
+  document.getElementById('nav-user').textContent=u.display_name||u.email;
+}).catch(()=>location.replace('login.html'));
+
+function logout(){
+  fetch('/api/auth/logout',{method:'POST'}).then(()=>location.replace('login.html'));
+}
+
+let selectedPhone = null;
+let allMessages   = [];
+let allSeniors    = [];
+let contactMap    = {};   // phone → {label, role, ini}
+let renderedList = '';
+let renderedConversation = '';
+let replyPending = false;
+
+const KIND_CLS = { alert:'alert', verification:'verification', reminder:'reminder' };
+
+async function load() {
+  try {
+    const responses = await Promise.all([
+      fetch('/api/messages'),
+      fetch('/api/seniors'),
+      fetch('/api/contacts'),
+    ]);
+    if (responses.some(r=>!r.ok)) return;
+    [allMessages, allSeniors, contactMap] = await Promise.all(responses.map(r=>r.json()));
+  } catch(e) { return; }
+
+  const byPhone = groupByPhone(allMessages);
+  const seniorPhones = new Set(allSeniors.map(s=>s.senior_phone));
+  if (!selectedPhone || !byPhone[selectedPhone]) {
+    selectedPhone = allMessages.find(m=>seniorPhones.has(m.phone))?.phone ?? Object.keys(byPhone)[0] ?? null;
+  }
+  renderList(byPhone, seniorPhones);
+  if (selectedPhone && byPhone[selectedPhone]) {
+    renderWindow(selectedPhone, byPhone[selectedPhone], seniorPhones);
+  }
+}
+
+function groupByPhone(msgs) {
+  const out={};
+  for (const m of msgs) { if(!out[m.phone]) out[m.phone]=[]; out[m.phone].push(m); }
+  return out;
+}
+
+function getContact(phone) {
+  return contactMap[phone] || { label: phone, role: 'unknown', ini: phone.slice(-2).toUpperCase() };
+}
+
+function renderList(byPhone, seniorPhones) {
+  const list = document.getElementById('chat-list');
+  const phones = Object.keys(byPhone).sort();
+  if (!phones.length) {
+    list.innerHTML=`<div class="sidebar-empty">Noch keine Nachrichten. <a href="dashboard.html">Zur Übersicht</a></div>`;
+    return;
+  }
+
+  // Bedürftige zuerst, dann Familie
+  const seniors = phones.filter(p => seniorPhones.has(p));
+  const family  = phones.filter(p => !seniorPhones.has(p));
+
+  function chatItem(phone) {
+    const msgs = byPhone[phone];
+    const last = msgs[0];
+    const info = getContact(phone);
+    const hasCodes = msgs.some(m=>m.kind==='verification');
+    const isFam = info.role === 'family';
+    return `
+      <button type="button" class="chat-item ${selectedPhone===phone?'active':''}" data-phone="${esc(phone)}" aria-pressed="${selectedPhone===phone}">
+        <span class="chat-avatar" aria-hidden="true" style="${isFam?'background:#e8f4fd;color:#1c6ea4':''}">${esc(info.ini)}</span>
+        <span class="chat-meta">
+          <span class="chat-name">${esc(info.label)}</span>
+          <span class="chat-preview">${esc(last.body.substring(0,42))}${last.body.length>42?'…':''}</span>
+        </span>
+        ${hasCodes?'<span class="badge code">CODE</span>':''}
+      </button>`;
+  }
+
+  let html = '';
+  if (seniors.length) {
+    html += `<div style="padding:8px 16px 4px;font-size:10px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em">Bedürftige</div>`;
+    html += seniors.map(chatItem).join('');
+  }
+  if (family.length) {
+    html += `<div style="padding:12px 16px 4px;font-size:10px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;border-top:1px solid var(--line);margin-top:4px">Familienangehörige · Alarme</div>`;
+    html += family.map(chatItem).join('');
+  }
+  if (renderedList===html) return;
+  const focusedPhone=document.activeElement?.dataset.phone;
+  renderedList=html;
+  list.innerHTML=html;
+  if(focusedPhone) Array.from(list.querySelectorAll('[data-phone]')).find(b=>b.dataset.phone===focusedPhone)?.focus({preventScroll:true});
+}
+
+document.getElementById('chat-list').addEventListener('click', event=>{
+  const button=event.target.closest('[data-phone]');
+  if(!button) return;
+  selectedPhone=button.dataset.phone;
+  load();
+});
+
+function renderWindow(phone, messages, seniorPhones) {
+  const win  = document.getElementById('chat-window');
+  const info = getContact(phone);
+  const isSenior = seniorPhones.has(phone);
+  const signature=JSON.stringify([phone,info,isSenior,messages]);
+  if(signature===renderedConversation) return;
+  const samePhone=win.dataset.phone===phone;
+  const previousInput=samePhone?document.getElementById('msg-in'):null;
+  const draft=previousInput?.value??'';
+  const restoreFocus=previousInput&&document.activeElement===previousInput;
+  renderedConversation=signature;
+  win.dataset.phone=phone;
+
+  const chrono = [...messages].reverse();
+  let lastDay = '';
+  const bubbles = chrono.map(m => {
+    const d   = new Date(m.ts);
+    const day = d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+    let sep = '';
+    if (day !== lastDay) { lastDay=day; sep=`<div class="day-sep">${day}</div>`; }
+    const side    = m.direction==='in' ? 'out' : 'in';
+    const kindCls = KIND_CLS[m.kind] || '';
+    const time    = d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    return sep + `<div class="bubble ${side} ${kindCls}">${esc(m.body)}<span class="ts">${time}</span></div>`;
+  }).join('');
+
+  const seniorName = info.label.split('·')[0].trim();
+
+  const quickR = isSenior ? `
+    <div class="quick-replies">
+      <button class="quick-reply" onclick="reply('Ja')">Ja</button>
+      <button class="quick-reply" onclick="reply('Nein')">Nein</button>
+      <button class="quick-reply" onclick="reply('Ja, alles gut')">Ja, alles gut</button>
+      <button class="quick-reply" onclick="reply('Hilfe')">Hilfe</button>
+    </div>` : '';
+
+  const statusLine = isSenior
+    ? 'Antworten im Namen von '+seniorName
+    : 'Gesendete Familienbenachrichtigungen';
+
+  const inputRow = isSenior ? `
+    <form class="chat-input" onsubmit="event.preventDefault();reply(this.elements.message.value,true)">
+      <input type="text" id="msg-in" name="message" aria-label="Nachricht" placeholder="Nachricht schreiben…" required/>
+      <button type="submit">Senden</button>
+    </form><p class="chat-feedback" id="reply-feedback" role="status"></p>` : '';
+
+  win.innerHTML = `
+    <div class="chat-head">
+      <div class="chat-head-avatar" aria-hidden="true" style="${!isSenior?'background:#e8f4fd;color:#1c6ea4':''}">${esc(info.ini)}</div>
+      <div class="chat-head-info">
+        <div class="cname">${esc(info.label)}</div>
+        <div class="cstatus">${esc(statusLine)}</div>
+      </div>
+    </div>
+    <div class="chat-body" id="chat-body">${bubbles||'<div style="text-align:center;padding:40px;color:var(--ink-soft);font-size:13px">Noch keine Nachrichten</div>'}</div>
+    <div class="chat-input-area">${quickR}${inputRow}</div>
+  `;
+  const body = document.getElementById('chat-body');
+  if (body) body.scrollTop = body.scrollHeight;
+  const input=document.getElementById('msg-in');
+  if(input) input.value=draft;
+  if(restoreFocus) input?.focus({preventScroll:true});
+}
+
+async function reply(body, clearInput=false) {
+  if (!body.trim() || !selectedPhone || replyPending) return;
+  const phone=selectedPhone;
+  replyPending=true;
+  try{
+    const response=await fetch('/api/webhook/whatsapp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({from:phone, body:body.trim()}) });
+    if(!response.ok) throw new Error('Reply failed');
+    const input=document.getElementById('msg-in');
+    if(clearInput&&selectedPhone===phone&&input?.value===body) input.value='';
+    await load();
+  }catch{
+    const feedback=document.getElementById('reply-feedback');
+    if(feedback&&selectedPhone===phone) feedback.textContent='Die Antwort konnte nicht gespeichert werden.';
+  }finally{
+    replyPending=false;
+  }
+}
+
+function ini(n) { return n.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase(); }
+function esc(s) { return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>

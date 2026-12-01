@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<script src="mock-api.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Person hinzufügen – Daily Care Assistant</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root{--bg:#f4f1f8;--surface:#fefcff;--ink:#1e1a2e;--soft:#635d78;--line:#ddd8ea;--accent:#6c47d4;--as:#ede8fb;--ok:#2d7a4f;--oks:#dff2e9;--err:#fcebeb;--errc:#7c1e13;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+  body{background-image:radial-gradient(circle at 20% 15%,rgba(108,71,212,.09) 0%,transparent 40%);}
+  body{padding-top:62px;}
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:18px 32px;border-bottom:1px solid var(--line);background:rgba(244,241,248,.95);backdrop-filter:blur(8px);position:fixed;top:0;left:0;right:0;z-index:100;transition:padding .25s ease,box-shadow .25s ease;}
+  .nav.shrunk{padding-top:10px;padding-bottom:10px;box-shadow:0 2px 12px rgba(108,71,212,.1);}
+  .nav.shrunk .logo{font-size:16px;}
+  .nav.shrunk .logo-icon{width:20px;height:20px;font-size:10px;}
+  .logo{transition:font-size .25s;}
+  .logo-icon{transition:all .25s;flex-shrink:0;}
+  .nav-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--soft);text-decoration:none;font-size:17px;transition:background .15s,color .15s;border:1.5px solid var(--line);}
+  .nav-icon:hover{background:var(--bg);color:var(--ink);}
+  .nav-icon.active{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);}
+  .logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .nav-right{display:flex;align-items:center;gap:16px;}
+  .nav-user{font-size:13px;color:var(--soft);}
+  .nav-btn{background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;color:var(--soft);cursor:pointer;font-family:inherit;}
+  .nav-btn:hover{background:var(--bg);color:var(--ink);}
+  .center{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 24px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:36px;width:100%;max-width:480px;box-shadow:0 4px 24px rgba(108,71,212,.08);}
+
+  .progress{display:flex;gap:6px;margin-bottom:28px;}
+  .prog-dot{flex:1;height:4px;border-radius:999px;background:var(--line);transition:background .3s;}
+  .prog-dot.done{background:var(--accent);}
+
+  .step-badge{display:inline-flex;align-items:center;gap:6px;background:var(--as);color:var(--accent);font-size:11px;font-weight:500;padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:16px;}
+  .step-badge .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);}
+  .step-title{font-family:'Fraunces',serif;font-size:22px;font-weight:500;margin:0 0 6px;}
+  .step-sub{color:var(--soft);font-size:13px;margin:0 0 22px;line-height:1.5;}
+  .sep{border:none;border-top:1px solid var(--line);margin:18px 0;}
+  .field{margin-bottom:14px;}
+  label{display:block;font-size:13px;color:var(--soft);margin-bottom:5px;font-weight:500;}
+  .hint{font-size:11px;color:var(--soft);margin-top:4px;opacity:.8;line-height:1.5;}
+  input,select,textarea{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--as);}
+  textarea{resize:vertical;min-height:80px;line-height:1.5;font-size:14px;}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23635d78' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .code-input{font-family:'Fraunces',serif;font-size:28px;letter-spacing:14px;text-align:center;padding:14px 16px;}
+  .suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .sug{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;color:var(--soft);cursor:pointer;font-family:inherit;text-align:left;line-height:1.4;}
+  .sug:hover{background:var(--as);color:var(--accent);border-color:var(--as);}
+
+  .demo-box{background:var(--as);border:1px solid rgba(108,71,212,.2);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:13px;color:#3d2480;}
+  .demo-code{font-family:'Fraunces',serif;font-size:26px;letter-spacing:10px;color:var(--accent);display:block;margin-top:4px;}
+
+  .btn{width:100%;padding:12px;border:none;border-radius:10px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;background:var(--accent);color:#fff;transition:background .15s,opacity .15s;}
+  .btn:hover{background:#5a38b8;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-sec{background:transparent;color:var(--ink);border:1.5px solid var(--line);}
+  .btn-sec:hover{background:var(--bg);}
+  .btn-row{display:flex;gap:10px;}
+  .btn-row .btn-sec{flex:1;}
+  .btn-row .btn{flex:2;}
+  .btn-check{width:auto;padding:11px 16px;font-size:14px;white-space:nowrap;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--soft);cursor:pointer;font-family:inherit;font-weight:500;transition:all .15s;flex-shrink:0;}
+  .btn-check:hover{background:var(--as);color:var(--accent);border-color:var(--as);}
+  .btn-check:disabled{opacity:.5;cursor:not-allowed;}
+  .phone-row{display:flex;gap:8px;align-items:flex-start;}
+  .phone-row input{flex:1;min-width:0;}
+  .check-result{border-radius:9px;padding:10px 13px;font-size:13px;margin-top:8px;display:none;line-height:1.5;}
+  .check-result.ok{background:#dff2e9;color:#2d7a4f;}
+  .check-result.warn{background:#faeeda;color:#854f0b;}
+  .check-result.err{background:var(--err);color:var(--errc);}
+  .name-auto{margin-top:5px;font-size:11px;background:#dff2e9;color:#2d7a4f;padding:3px 9px;border-radius:6px;display:none;font-weight:500;}
+  .err{background:var(--err);color:var(--errc);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;}
+  .success-state{text-align:center;}
+  .success-icon{width:56px;height:56px;margin:0 auto 16px;background:var(--oks);border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .success-state h2{font-family:'Fraunces',serif;font-size:24px;font-weight:500;margin:0 0 8px;}
+  .success-state p{color:var(--soft);font-size:14px;margin:0 0 20px;}
+  .hidden{display:none!important;}
+  @media(max-width:480px){.row{grid-template-columns:1fr;}.card{padding:24px 18px;}}
+</style>
+<link rel="stylesheet" href="care-theme.css">
+</head>
+<body>
+<div class="nav" id="nav">
+  <a class="logo" href="dashboard.html"><div class="logo-icon" aria-hidden="true">🩵</div>Daily Care Assistant</a>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-user"></span>
+    <a href="chat.html" class="nav-icon" id="chat-nav-icon" title="Chat">💬</a>
+    <a href="settings.html" class="nav-icon" title="Einstellungen">⚙️</a>
+    <button class="nav-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+<div class="center">
+<div class="card">
+  <div class="progress">
+    <div class="prog-dot" id="p1"></div>
+    <div class="prog-dot" id="p2"></div>
+    <div class="prog-dot" id="p3"></div>
+  </div>
+
+  <!-- Schritt 1: Angaben -->
+  <div id="s1">
+    <div class="step-badge"><span class="dot"></span>Schritt 1 von 3</div>
+    <div class="step-title">Bedürftige/n eintragen</div>
+    <div class="step-sub">Geben Sie die Daten der Person ein, die täglich betreut werden soll.</div>
+    <div class="err" id="e1"></div>
+    <div class="field">
+      <label>WhatsApp-Nummer der Bedürftigen</label>
+      <div class="phone-row">
+        <input type="tel" id="sphone" placeholder="+49 151 100 001" oninput="resetPhoneCheck()"/>
+        <button type="button" class="btn-check" id="btn-check" onclick="checkPhone()">Prüfen</button>
+      </div>
+      <div class="check-result" id="check-result"></div>
+      <div class="hint">International, z. B. +49 151 … – Diese Nummer muss verifiziert werden.</div>
+    </div>
+    <div class="field" id="name-field">
+      <label>Name der bedürftigen Person</label>
+      <input type="text" id="name" placeholder="z. B. Ursula Meier" autocomplete="off"/>
+      <div class="name-auto" id="name-auto"></div>
+    </div>
+    <div class="field">
+      <label>Geburtsdatum <span style="color:var(--soft);font-weight:400">(optional)</span></label>
+      <input type="date" id="dob" max="2020-01-01"/>
+      <div class="hint">Wird für die Altersanzeige im Dashboard verwendet.</div>
+    </div>
+    <hr class="sep"/>
+    <div class="row">
+      <div class="field"><label>Uhrzeit des Check-ins</label><input type="time" id="ctime" value="08:00"/></div>
+      <div class="field"><label>Zeitzone</label><select id="tz"><option value="Europe/Berlin" selected>DE · Berlin</option><option value="Europe/Vienna">AT · Wien</option><option value="Europe/Zurich">CH · Zürich</option></select></div>
+    </div>
+    <div class="field">
+      <label>Persönliche Check-in-Nachricht</label>
+      <textarea id="msg" placeholder="Guten Morgen {name}, ist heute alles in Ordnung? Bitte antworten Sie mit Ja oder Nein."></textarea>
+      <div class="hint">Tipp: <code>{name}</code> wird automatisch durch den Namen ersetzt.</div>
+      <div class="suggestions">
+        <button type="button" class="sug" onclick="setSug(0)">„Guten Morgen {name}! Alles in Ordnung?"</button>
+        <button type="button" class="sug" onclick="setSug(1)">„Hallo {name}, ist heute alles gut?"</button>
+        <button type="button" class="sug" onclick="setSug(2)">„{name}, kurze Rückmeldung bitte – Ja oder Nein."</button>
+      </div>
+    </div>
+    <button class="btn" id="b1" onclick="step1()" data-label="Code senden →">Code senden →</button>
+  </div>
+
+  <!-- Schritt 2: Nummer der Bedürftigen bestätigen -->
+  <div id="s2" class="hidden">
+    <div class="step-badge"><span class="dot"></span>Schritt 2 von 3</div>
+    <div class="step-title">Nummer bestätigen</div>
+    <div class="step-sub" id="s2-sub">Ein Code wurde per WhatsApp an die Nummer der Bedürftigen gesendet.</div>
+    <div class="err" id="e2"></div>
+    <div class="demo-box">Demo-Modus · Code für die Bedürftige:<br/>→ <a href="inbox.html" target="_blank" style="color:var(--accent);font-weight:500">Inbox öffnen</a> oder hier:<span class="demo-code" id="demo-code">–</span></div>
+    <div class="field"><label>6-stelliger Code</label><input type="text" id="vcode" class="code-input" maxlength="6" placeholder="······" inputmode="numeric"/></div>
+    <div class="btn-row">
+      <button class="btn btn-sec" onclick="show(1)">← Zurück</button>
+      <button class="btn" id="b2" onclick="step2()" data-label="Bestätigen">Bestätigen</button>
+    </div>
+  </div>
+
+  <!-- Schritt 3: Fertig -->
+  <div id="s3" class="hidden">
+    <div class="success-state">
+      <div class="success-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2d7a4f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2>Person eingetragen!</h2>
+      <p id="s3-msg">Der erste Check-in wird täglich automatisch gesendet. Im Dashboard können Sie Erinnerungen hinzufügen und Mitberechtigte verwalten.</p>
+      <button class="btn" onclick="location.href='dashboard.html'">Zum Dashboard →</button>
+      <div style="margin-top:12px;text-align:center;font-size:13px;"><a href="add.html" style="color:var(--accent);text-decoration:none;font-weight:500">Weitere Person hinzufügen</a></div>
+    </div>
+  </div>
+
+</div>
+</div>
+<script>
+const SUGS=[
+  'Guten Morgen {name}! Ist heute alles in Ordnung? Bitte antworten Sie mit Ja oder Nein.',
+  'Hallo {name}, ist heute alles gut? Kurze Antwort: Ja oder Nein genügt.',
+  '{name}, kurze Rückmeldung bitte – Ja wenn alles gut, Nein wenn Sie Hilfe brauchen.'
+];
+function setSug(i){document.getElementById('msg').value=SUGS[i];}
+
+let pendingId=null;
+let foundAccount=null; // {display_name, phone} when Prüfen finds an existing account
+
+async function checkPhone(){
+  const phone=document.getElementById('sphone').value.trim();
+  if(!phone) return;
+  const btn=document.getElementById('btn-check');
+  const res_el=document.getElementById('check-result');
+  btn.disabled=true; btn.textContent='…';
+  try{
+    const r=await fetch('/api/check-phone?phone='+encodeURIComponent(phone));
+    const d=await r.json();
+    if(r.ok && d.inUseAsSenior){
+      foundAccount=null;
+      res_el.className='check-result err';
+      res_el.textContent='Diese Nummer ist bereits als Bedürftige/r registriert.';
+      res_el.style.display='block';
+      document.getElementById('b1').disabled=true;
+    } else if(r.ok && d.inUseAsUser && d.userProfile){
+      const displayName=d.userProfile.name;
+      foundAccount={display_name:displayName, phone};
+      res_el.className='check-result ok';
+      res_el.textContent='✓ Account gefunden: '+displayName+' – Name wird automatisch übernommen.';
+      res_el.style.display='block';
+      const nameInput=document.getElementById('name');
+      const nameAuto=document.getElementById('name-auto');
+      nameInput.value=displayName;
+      nameInput.disabled=true;
+      nameAuto.textContent='Automatisch übernommen von bestehendem Account';
+      nameAuto.style.display='inline-block';
+      if(d.userProfile.dateOfBirth){
+        const dobInput=document.getElementById('dob');
+        dobInput.value=d.userProfile.dateOfBirth;
+        dobInput.disabled=true;
+      }
+      document.getElementById('b1').dataset.label='Weiter →';
+      document.getElementById('b1').textContent='Weiter →';
+    } else {
+      foundAccount=null;
+      res_el.className='check-result warn';
+      res_el.textContent='Kein Account für diese Nummer gefunden – Name muss manuell eingegeben werden.';
+      res_el.style.display='block';
+    }
+  }catch(e){
+    res_el.className='check-result err';
+    res_el.textContent='Fehler beim Prüfen der Nummer.';
+    res_el.style.display='block';
+  }finally{
+    btn.disabled=false; btn.textContent='Prüfen';
+  }
+}
+
+function resetPhoneCheck(){
+  foundAccount=null;
+  const res_el=document.getElementById('check-result');
+  res_el.style.display='none'; res_el.className='check-result';
+  const nameInput=document.getElementById('name');
+  nameInput.disabled=false;
+  document.getElementById('name-auto').style.display='none';
+  const dobInput=document.getElementById('dob');
+  dobInput.disabled=false;
+  document.getElementById('b1').disabled=false;
+  document.getElementById('b1').dataset.label='Code senden →';
+  document.getElementById('b1').textContent='Code senden →';
+}
+
+// Nav scroll shrink
+(function(){let py=0,shrunk=false,raf=false;const n=document.getElementById('nav');function tick(){raf=false;const y=window.scrollY;if(!shrunk&&y>py&&y>50){n.classList.add('shrunk');shrunk=true;}else if(shrunk&&y<py){n.classList.remove('shrunk');shrunk=false;}py=y;}window.addEventListener('scroll',function(){if(!raf){raf=true;requestAnimationFrame(tick);}},{passive:true});})();
+
+// Auth check
+fetch('/api/auth/me').then(r=>{
+  if(!r.ok) location.replace('login.html');
+  return r.json();
+}).then(u=>{
+  if(!u) return;
+  document.getElementById('nav-user').textContent=u.display_name||u.email;
+}).catch(()=>location.replace('login.html'));
+
+async function logout(){
+  await fetch('/api/auth/logout',{method:'POST'});
+  location.replace('login.html');
+}
+
+function setProgress(n){for(let i=1;i<=3;i++) document.getElementById('p'+i).classList.toggle('done',i<=n);}
+function showErr(id,msg){const e=document.getElementById(id);e.textContent=msg;e.style.display='block';}
+function hideErr(id){document.getElementById(id).style.display='none';}
+function setBtn(id,on){const b=document.getElementById(id);b.disabled=on;b.textContent=on?'Einen Moment…':b.dataset.label;}
+function show(n){for(let i=1;i<=3;i++) document.getElementById('s'+i).classList.toggle('hidden',i!==n);setProgress(n);}
+
+document.getElementById('vcode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');});
+
+async function step1(){
+  hideErr('e1');
+  const nameRaw=document.getElementById('name').value.trim();
+  const name=foundAccount?foundAccount.display_name:nameRaw;
+  const phone=document.getElementById('sphone').value.trim();
+  const ct=document.getElementById('ctime').value;
+  const tz=document.getElementById('tz').value;
+  const msg=document.getElementById('msg').value.trim()||null;
+  if(!foundAccount && !nameRaw) return showErr('e1','Bitte den Namen eingeben.');
+  if(!phone) return showErr('e1','Bitte die Telefonnummer der Bedürftigen eingeben.');
+  const dob=document.getElementById('dob').value||null;
+  setBtn('b1',true);
+  try{
+    const res=await fetch('/api/seniors/initiate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,seniorPhone:phone,checkTime:ct,timezone:tz,checkMessage:msg,dateOfBirth:dob})});
+    const d=await res.json();
+    if(!res.ok) return showErr('e1',d.error||'Fehler');
+    pendingId=d.pendingId;
+    document.getElementById('demo-code').textContent=d.demoCode||'–';
+    document.getElementById('s2-sub').textContent=`Code wurde per WhatsApp an ${phone} gesendet.`;
+    show(2);
+    document.getElementById('vcode').focus();
+  }catch(e){showErr('e1','Netzwerkfehler');}
+  finally{setBtn('b1',false);}
+}
+
+async function step2(){
+  hideErr('e2');
+  const code=document.getElementById('vcode').value.trim();
+  if(code.length!==6) return showErr('e2','Bitte den 6-stelligen Code eingeben.');
+  setBtn('b2',true);
+  try{
+    const res=await fetch('/api/seniors/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pendingId,code})});
+    const d=await res.json();
+    if(!res.ok) return showErr('e2',d.error||'Falscher Code');
+    const name=d.name||document.getElementById('name').value.trim();
+    const ct=document.getElementById('ctime').value;
+    document.getElementById('s3-msg').textContent=`${name} wurde eingetragen. Der Check-in wird täglich um ${ct} Uhr gesendet. Erinnerungen und Mitberechtigte können im Dashboard verwaltet werden.`;
+    show(3);
+  }catch(e){showErr('e2','Netzwerkfehler');}
+  finally{setBtn('b2',false);}
+}
+</script>
+</body>
+</html>

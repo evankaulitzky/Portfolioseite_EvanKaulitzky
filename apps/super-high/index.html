@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Super High</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="menu-screen start">
+    <audio id="menu-music" src="assets/music/menu.mp3" loop preload="none"></audio>
+    <main class="menu-panel">
+        <p class="eyebrow">Skyline &amp; Wald</p>
+        <h1>SUPER<span> HIGH</span></h1>
+        <p>Spring durch zwei Welten. Items verändern Tempo und Sprungkraft. Beim vierten Item endet dein Lauf.</p>
+        <div class="actions">
+            <a class="button primary" href="game.html">Spiel starten <span aria-hidden="true">↗</span></a>
+            <button class="button secondary" id="menu-sound" type="button" aria-pressed="false">Musik abspielen</button>
+        </div>
+        <p class="controls-hint"><kbd>←</kbd> <kbd>→</kbd> Laufen <span aria-hidden="true">·</span> <kbd>↑</kbd> / <kbd>Leertaste</kbd> Springen</p>
+    </main>
+    <script src="menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "title": "TutorFinder",
+  "subtitle": "Nachhilfe finden, Stunden anfragen und chatten",
+  "description": "Im Browser kannst du direkt als Schüler oder Tutor einsteigen. Suche nach Fächern und freien Terminen, frage eine Stunde an und wechsle zur Tutor-Ansicht, um die Anfrage zu bearbeiten. Verfügbarkeiten, Nachrichten und Bewertungen werden mit fiktiven Profilen im Browser gespeichert. Die Android-App basiert auf Kotlin, Jetpack Compose und Firebase.",
+  "tech": ["Kotlin", "Jetpack Compose", "Material 3", "Firebase Auth", "Cloud Firestore", "Cloud Functions (TypeScript)", "Firebase Cloud Messaging"],
+  "repo": "https://github.com/evankaulitzky/tutor-finder",
+  "kind": "android-port",
+  "accent": "#135FC8"
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lebenslauf, Bewerbungsunterlagen und interaktive Projekte von Evan Kaulitzky.">
+<title>Evan Kaulitzky · Lebenslauf &amp; Projekte</title>
+<link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="portfolio.css">
+</head>
+<body data-mode="portal">
+<main class="portal" id="portal">
+  <header class="masthead">
+    <div class="frame">
+      <a class="owner" href="#start">Evan Kaulitzky</a>
+      <nav class="portfolio-nav" aria-label="Seitenbereiche">
+        <a href="#lebenslauf">Lebenslauf</a>
+        <a href="#projekte">Projekte</a>
+        <a href="#unterlagen">Unterlagen</a>
+      </nav>
+    </div>
+  </header>
+  <section id="start" class="hero" aria-labelledby="profile-name">
+    <div class="hero-scene" id="heroScene" aria-hidden="true">
+      <canvas id="scene" tabindex="-1" aria-label="Begehbarer 3D-Ausstellungsraum"></canvas>
+    </div>
+    <div class="frame hero-content">
+      <div class="hero-copy">
+        <h1 id="profile-name">Evan<br>Kaulitzky</h1>
+        <p class="hero-role">Medieninformatik (B.Sc.) · Hochschule Bremen</p>
+        <p class="hero-intro">Interaktive Projekte, Lebenslauf und Nachweise in einer begehbaren 3D-Galerie.</p>
+        <div class="hero-actions">
+          <button class="action primary" type="button" data-enter-room disabled>3D-Galerie betreten <span aria-hidden="true">→</span></button>
+          <a class="action" href="#projekte">Projektliste</a>
+        </div>
+        <p id="sceneStatus" role="status"></p>
+      </div>
+    </div>
+  </section>
+  <section id="lebenslauf" class="resume" aria-labelledby="resumeTitle">
+    <div class="frame">
+      <div class="resume-sheet">
+        <header class="resume-heading">
+          <h2 id="resumeTitle">Lebenslauf</h2>
+          <a class="action" href="unterlagen/lebenslauf.pdf" target="_blank" rel="noopener">Lebenslauf als PDF <span aria-hidden="true">↗</span></a>
+        </header>
+        <div class="resume-columns">
+          <aside class="resume-sidebar" aria-label="Kontakt und Interessen">
+            <section>
+              <h3>Kontakt</h3>
+              <address>
+                Bremen<br>
+                <a href="mailto:ekaulitzky@hotmail.de">ekaulitzky@hotmail.de</a><br>
+                <a href="tel:+4915772922279">+49 1577 2922279</a><br>
+                <a href="https://github.com/evankaulitzky" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+              </address>
+            </section>
+            <section>
+              <h3>Sprachen</h3>
+              <ul><li>Deutsch</li><li>Indonesisch</li><li>Englisch (B2)</li></ul>
+            </section>
+            <section>
+              <h3>Interessen</h3>
+              <ul><li>Gitarre, Fotografie und Kunst</li><li>Taekwondo und Fußball</li></ul>
+            </section>
+          </aside>
+          <div class="resume-main">
+            <section aria-labelledby="education-heading">
+              <h3 id="education-heading">Bildungsweg</h3>
+              <ul class="resume-entries">
+                <li><span class="resume-date">Seit 2018</span><div><h4>Internationaler Studiengang Medieninformatik (B.Sc.)</h4><p>Hochschule Bremen</p></div></li>
+                <li><span class="resume-date">2017–2018</span><div><h4>Internationaler Studiengang Technische Informatik</h4><p>Hochschule Bremen</p></div></li>
+                <li><span class="resume-date">2013–2017</span><div><h4>Informationstechnischer Assistent und Fachhochschulreife</h4><p>Schulzentrum Utbremen</p></div></li>
+                <li><span class="resume-date">2007–2013</span><div><h4>Mittlerer Schulabschluss</h4><p>Gesamtschule Carl-Goerdeler</p></div></li>
+              </ul>
+            </section>
+            <section aria-labelledby="experience-heading">
+              <h3 id="experience-heading">Berufserfahrung</h3>
+              <ul class="resume-entries">
+                <li><span class="resume-date">07/2026–11/2026</span><div><h4>Sales Manager · Interlead Services GmbH</h4><p>Telefonie und Terminierung, Datenpflege im CRM und Qualitätsprüfungen.</p></div></li>
+                <li><span class="resume-date">01/2022–03/2026</span><div><h4>Werkstudent im IT-Support · Schul-Support-Service (S3)</h4></div></li>
+                <li><span class="resume-date">07/2024–01/2026</span><div><h4>Selbstständiger Nachhilfelehrer</h4></div></li>
+                <li><span class="resume-date">10/2022–06/2024</span><div><h4>Nachhilfe · Akademie für Nachhilfe Bremen</h4></div></li>
+                <li><span class="resume-date">04/2023–09/2023</span><div><h4>Praktikum · Mercedes-Benz AG, Digital Factory Lab</h4><p>Prototypen mit Mendix und Microsoft Lists sowie Mitarbeit an einem Digitalisierungsprojekt.</p></div></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="catalog" id="projekte" aria-labelledby="catalogHeading">
+    <div class="frame">
+      <div class="catalog-head">
+        <div><h2 id="catalogHeading">Projektgalerie</h2><p id="projectCount"></p></div>
+        <button class="action" type="button" data-enter-room="projects" disabled>3D-Raum betreten <span aria-hidden="true">→</span></button>
+      </div>
+      <ul class="project-grid" id="projectList"></ul>
+      <noscript><p>Aktiviere JavaScript, um die Projekte in der Galerie zu öffnen.</p></noscript>
+      <details class="guide">
+        <summary>Steuerung im 3D-Raum</summary>
+        <dl>
+          <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Gehen</dd>
+          <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Vorwärts und rückwärts gehen</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Drehen oder in den Raum klicken, um sich mit der Maus umzusehen</dd>
+          <dt><kbd>Shift</kbd></dt><dd>Schneller gehen</dd>
+          <dt><kbd>E</kbd> <kbd>Enter</kbd></dt><dd>Projekt oder Dokument öffnen</dd>
+          <dt><kbd>Tab</kbd> <kbd>M</kbd></dt><dd>Projekte und Unterlagen im Raum finden</dd>
+          <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Zu einem Stand springen</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Zur Übersicht zurückkehren</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+  <section id="unterlagen" class="documents" aria-labelledby="documents-heading">
+    <div class="frame">
+      <div class="catalog-head">
+        <h2 id="documents-heading">Bewerbungsunterlagen</h2>
+        <button class="action" type="button" data-enter-room disabled>Zur Dokumentenwand <span aria-hidden="true">→</span></button>
+      </div>
+      <ul class="document-list">
+        <li><a href="unterlagen/lebenslauf.pdf" target="_blank" rel="noopener"><strong>Lebenslauf</strong><span>Evan Kaulitzky</span><span class="document-format">PDF ↗</span></a></li>
+        <li><a href="unterlagen/arbeitszeugnis-interlead.pdf" target="_blank" rel="noopener"><strong>Arbeitszeugnis</strong><span>Interlead Services GmbH</span><span class="document-format">PDF ↗</span></a></li>
+        <li><a href="unterlagen/praktikumszeugnis-mercedes-benz.pdf" target="_blank" rel="noopener"><strong>Praktikumszeugnis</strong><span>Mercedes-Benz AG · Digital Factory Lab</span><span class="document-format">PDF ↗</span></a></li>
+        <li><a href="unterlagen/leistungsnachweis-hsb.pdf" target="_blank" rel="noopener"><strong>Leistungsnachweis</strong><span>Hochschule Bremen</span><span class="document-format">PDF ↗</span></a></li>
+        <li><a href="unterlagen/immatrikulationsbescheinigung-hsb.pdf" target="_blank" rel="noopener"><strong>Immatrikulationsbescheinigung</strong><span>Hochschule Bremen · Wintersemester 2026/27</span><span class="document-format">PDF ↗</span></a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div id="room" class="room-ui" hidden>
+  <div id="crosshair" aria-hidden="true"></div>
+  <nav class="room-toolbar" aria-label="3D-Raum">
+    <button class="action" type="button" id="roomExit">← Portfolio</button>
+    <button class="action" type="button" id="overviewBtn" aria-expanded="false" aria-controls="overview">Ausstellung</button>
+    <button class="action" type="button" id="documentWallBtn">Dokumentenwand</button>
+  </nav>
+  <aside id="overview" aria-label="Ausstellung" hidden>
+    <h2 id="standsHeading">Projekte</h2>
+    <ol id="overviewList" aria-labelledby="standsHeading"></ol>
+    <h2 id="roomDocumentsHeading">Bewerbungsunterlagen</h2>
+    <ul id="roomDocumentList" aria-labelledby="roomDocumentsHeading"></ul>
+  </aside>
+  <div id="prompt" hidden>
+    <kbd>E</kbd>
+    <div><div id="promptTitle"></div><div id="promptSub"></div></div>
+  </div>
+  <div id="hud">W A S D gehen · E öffnen · Tab Ausstellung · Esc zurück</div>
+  <div id="touch" aria-hidden="true">
+    <div class="tpad left" id="padMove"><i></i></div>
+    <div class="tpad right" id="padLook"><i></i></div>
+  </div>
+  <button class="action primary" id="tact" type="button" hidden>Öffnen</button>
+</div>
+
+<section id="viewer" aria-labelledby="viewerTitle" hidden>
+  <header class="viewer-header">
+    <button class="action primary" id="viewerClose" type="button">← Zurück zur Galerie</button>
+    <h2 id="viewerTitle"></h2>
+    <a class="action" id="viewerNewTab" target="_blank" rel="noopener">Neuer Tab ↗</a>
+    <a class="action" id="viewerRepo" target="_blank" rel="noopener">Quellcode ↗</a>
+  </header>
+  <iframe id="viewerFrame" title="Anwendung" allow="autoplay; fullscreen; gamepad; camera; microphone; clipboard-write"></iframe>
+  <div id="viewerDocument" tabindex="0" aria-label="Dokumentvorschau" hidden>
+    <img id="viewerDocumentPage" alt="">
+    <p id="viewerDocumentError" hidden>Die Vorschau konnte nicht geladen werden. Das vollständige PDF lässt sich oben öffnen.</p>
+  </div>
+  <div id="viewerInfo" hidden></div>
+</section>
+
+<script src="exhibits.js"></script>
+<script src="gallery-ui.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="gallery-scene.js"></script>
+</body>
+</html>

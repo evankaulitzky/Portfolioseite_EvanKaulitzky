@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Daily Care Assistant als lokale Browser-Demo für tägliche Check-ins, Erinnerungen und Familienchat.">
+  <title>Daily Care Assistant – Browser-Demo</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="care-theme.css">
+  <script src="mock-api.js" defer></script>
+  <script src="demo-entry.js" defer></script>
+</head>
+<body class="entry">
+  <header class="entry-header">
+    <a class="logo" href="landing.html"><span class="logo-icon" aria-hidden="true"></span>Daily Care Assistant</a>
+    <a class="entry-link" href="login.html">Anmelden</a>
+  </header>
+  <main class="entry-main">
+    <section class="entry-hero" aria-labelledby="entry-title">
+      <div class="entry-intro">
+        <span class="entry-tag">Interaktive Browser-Demo</span>
+        <h1 id="entry-title">Ein Check-in.<br><em>Jeden Tag.</em></h1>
+        <p>Daily Care Assistant verbindet Familien mit älteren Angehörigen. Erleben Sie tägliche Check-ins, persönliche Erinnerungen und gemeinsame Nachrichten aus beiden Perspektiven.</p>
+        <p class="entry-note">Die Demo nutzt fiktive Daten und simuliert den WhatsApp-Versand im Browser.</p>
+      </div>
+      <div class="entry-preview" aria-label="Beispiel für einen Check-in">
+        <div class="entry-preview-header">
+          <span class="preview-avatar" aria-hidden="true">U</span>
+          <div><strong>Ursula</strong><span>Täglicher Check-in</span></div>
+          <span class="preview-pill">Antwort erhalten</span>
+        </div>
+        <div class="preview-chat">
+          <p class="preview-in">Guten Morgen, Ursula! Ist bei dir heute alles in Ordnung?<time datetime="08:00">08:00</time></p>
+          <p class="preview-out">Ja, alles gut!<time datetime="08:04">08:04</time></p>
+        </div>
+        <div class="preview-reminder">
+          <span class="preview-clock" aria-hidden="true">◷</span>
+          <div><strong>Anstehende Erinnerung</strong><span>Um 15:00 Uhr kommt die Physiotherapeutin.</span></div>
+          <time datetime="14:30">14:30</time>
+        </div>
+      </div>
+    </section>
+    <section class="entry-roles" aria-labelledby="roles-title">
+      <h2 id="roles-title">Welche Ansicht möchten Sie ausprobieren?</h2>
+      <div class="role-grid">
+        <button class="entry-role" type="button" data-demo-role="family">
+          <span><strong>Angehörigen-Dashboard</strong><span>Check-in starten, Erinnerungen verwalten und Antworten im Postfach simulieren.</span></span>
+          <span class="role-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="entry-role" type="button" data-demo-role="senior">
+          <span><strong>Ursulas Chat</strong><span>Auf Check-ins antworten und eine Nachricht an die Familie schreiben.</span></span>
+          <span class="role-arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
+      <p class="entry-feedback" id="entry-feedback" role="status"></p>
+      <button class="entry-reset" id="entry-reset" type="button" hidden>Beispieldaten wiederherstellen</button>
+    </section>
+  </main>
+</body>
+</html>

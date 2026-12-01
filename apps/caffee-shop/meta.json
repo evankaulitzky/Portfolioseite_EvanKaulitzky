@@ -1,0 +1,16 @@
+{
+  "title": "CoffeeShop",
+  "subtitle": "Kaffeeauswahl, Extras und Demo-Bestellung",
+  "description": "Der Online-Kaffeeshop ist ein Gruppenprojekt mit Angular und Express. In der Galerie lassen sich Filterkaffee, Cappuccino, Latte Macchiato und Espresso auswählen, mit Extras bestellen und in einem lokalen Warenkorb verwalten. Der Ablauf umfasst eine simulierte Abholung oder Lieferung und ein lokales Demokonto.",
+  "tech": [
+    "Angular 12",
+    "TypeScript",
+    "Bootstrap 5",
+    "Node.js",
+    "Express",
+    "MySQL"
+  ],
+  "repo": "https://github.com/daydinn/Caffee-shop",
+  "kind": "web-app",
+  "accent": "#009879"
+}
