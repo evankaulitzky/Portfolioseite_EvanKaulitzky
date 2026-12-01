@@ -1,19 +1,19 @@
 .portal {
-  --bg: #101a1a;
-  --panel: #172322;
-  --text: #faf4e8;
-  --muted: #b9c4be;
-  --accent: #e9c68c;
-  --border: #35433f;
+  --bg: #121916;
+  --panel: #1c2621;
+  --text: #f8f6ef;
+  --muted: #c1cbc4;
+  --accent: #f0ce99;
+  --border: #3c4b42;
   background:
-    radial-gradient(ellipse at 12% 52%, #29423c65, transparent 52%),
-    radial-gradient(ellipse at 90% 84%, #42392b45, transparent 45%),
+    radial-gradient(ellipse at 12% 52%, #31574558, transparent 52%),
+    radial-gradient(ellipse at 90% 84%, #654d3340, transparent 45%),
     var(--bg);
   color: var(--text);
 }
 
 .portal .frame { max-width: 1360px; }
-.portal .masthead { background: #101918; }
+.portal .masthead { background: #121916; }
 .masthead .frame { min-height: 66px; }
 .portfolio-nav { display: flex; flex-wrap: wrap; gap: 10px clamp(15px, 3.2vw, 42px); }
 .portfolio-nav a, .portal .owner { text-decoration: none; }
@@ -28,13 +28,13 @@
   min-height: clamp(560px, 48vw, 720px);
   overflow: hidden;
   border-bottom: 1px solid var(--border);
-  background: #152120;
+  background: #18241e;
 }
 .hero-scene {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: #253633 url("assets/galerie-vorschau.webp") 63% center / cover no-repeat;
+  background: #273b31 url("assets/galerie-vorschau.webp") 63% center / cover no-repeat;
 }
 .hero-scene #scene { position: absolute; pointer-events: none; }
 .hero-scene:not([data-rendered]) #scene { visibility: hidden; }
@@ -45,22 +45,24 @@
   content: "";
   pointer-events: none;
   background:
-    linear-gradient(90deg, #101918 0%, #101918f5 20%, #101918cf 34%, #10191836 60%, #10191800 80%),
-    linear-gradient(0deg, #101918e8 0%, #10191800 32%);
+    linear-gradient(90deg, #121916 0%, #121916f5 20%, #121916cf 34%, #12191636 60%, #12191600 80%),
+    linear-gradient(0deg, #121916e8 0%, #12191600 32%);
 }
 .hero-content { padding-block: clamp(48px, 7vw, 96px); }
 .hero-copy { max-width: 39rem; }
 .hero h1 {
   margin: 0;
   font-size: clamp(2.25rem, calc(1.25rem + 8.25vw), 7.25rem);
-  font-weight: 680;
+  font-family: "Aptos Display", "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.055em;
   line-height: 1.02;
   overflow-wrap: anywhere;
 }
 .hero-role { margin: clamp(18px, 2.15vw, 27px) 0 0; color: var(--accent); font-size: clamp(.89rem, 1.35vw, 1.1rem); font-weight: 620; }
 .hero-intro { max-width: 31ch; margin: 14px 0 0; color: var(--muted); font-size: clamp(.96rem, 1.4vw, 1.12rem); line-height: 1.55; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 27px; }
-.portal .action { border-radius: 7px; }
+.portal .action { border-radius: 9px; }
 .portal .action:hover { background: #2a3935; }
 .portal .action.primary { color: #251c10; }
 .portal .action.primary:hover { background: #f3d8aa; }
@@ -71,7 +73,7 @@
 #sceneStatus:empty { display: none; }
 
 .resume { padding-top: clamp(33px, 5vw, 76px); }
-.resume-sheet { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: #172322e0; }
+.resume-sheet { overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: #1c2621e0; box-shadow: 0 18px 48px #070d0938; }
 .resume-heading {
   display: flex;
   flex-wrap: wrap;
@@ -80,7 +82,7 @@
   gap: 14px 22px;
   padding: clamp(18px, 3vw, 31px) clamp(20px, 3.2vw, 42px);
   border-bottom: 1px solid var(--border);
-  background: #1e2e2b;
+  background: #24332a;
 }
 .resume-heading h2, .portal .catalog-head h2 {
   margin: 0;
@@ -91,7 +93,7 @@
 }
 .resume-columns { display: grid; grid-template-columns: minmax(0, .34fr) minmax(0, 1fr); }
 .resume-sidebar, .resume-main { padding: clamp(20px, 3.2vw, 42px); min-width: 0; }
-.resume-sidebar { background: #1a2826; border-right: 1px solid var(--border); }
+.resume-sidebar { background: #202c25; border-right: 1px solid var(--border); }
 .resume-columns section + section { margin-top: 30px; }
 .resume-columns h3 {
   margin: 0 0 13px;
@@ -117,11 +119,11 @@
 .portal .catalog { padding-bottom: 0; background: transparent; }
 .portal .catalog-head { align-items: center; margin-bottom: 20px; }
 .portal .catalog-head p { margin-top: 6px; }
-.portal .project-card, .document-list a { background: #1b2826; }
-.portal .project-card:hover, .document-list a:hover { background: #253631; border-top-color: #65786f; border-right-color: #65786f; border-bottom-color: #65786f; }
+.portal .project-card, .document-list a { background: #202c25; }
+.portal .project-card:hover, .document-list a:hover { background: #2c3d33; border-top-color: #6e8375; border-right-color: #6e8375; border-bottom-color: #6e8375; }
 .document-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 13px; margin: 0; padding: 0; list-style: none; }
-.document-list a { position: relative; display: grid; gap: 5px; height: 100%; min-height: 88px; padding: 15px 61px 15px 16px; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; }
-.document-list a:hover { border-left-color: #65786f; }
+.document-list a { position: relative; display: grid; gap: 5px; height: 100%; min-height: 88px; padding: 15px 61px 15px 16px; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; }
+.document-list a:hover { border-left-color: #6e8375; }
 .document-list strong { font-size: .95rem; overflow-wrap: anywhere; }
 .document-list span { color: var(--muted); font-size: .83rem; }
 .document-list .document-format { position: absolute; top: 17px; right: 13px; color: var(--accent); font-size: .72rem; font-weight: 720; }
@@ -129,7 +131,7 @@
 @media (max-width: 760px) {
   .hero { align-items: end; min-height: 0; }
   .hero-scene { height: clamp(235px, 59vw, 385px); background-position: 71% center; }
-  .hero::after { background: linear-gradient(0deg, #101918 0 42%, #101918e0 52%, #10191815 73%, #10191800 89%); }
+  .hero::after { background: linear-gradient(0deg, #121916 0 42%, #121916e0 52%, #12191615 73%, #12191600 89%); }
   .hero-content { padding-block: clamp(158px, 41vw, 300px) 39px; }
   .resume-columns { grid-template-columns: 1fr; }
   .resume-sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
