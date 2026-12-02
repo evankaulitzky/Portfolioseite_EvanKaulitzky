@@ -293,6 +293,8 @@ function buildUI() {
   var phoneBtn = document.getElementById('hf-phone-btn');
   var phoneBox = document.getElementById('hf-phone-box');
   var phoneStatus = document.getElementById('hf-phone-status');
+  var localPhoneServer = location.protocol === 'http:' &&
+    (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
   var phonePoll = null, phoneSeq = -1, phoneRequest = null, phoneQueue = [];
   function drainPhoneQueue() {
     while (phoneQueue.length && !ws.isMoving) applyCameraGesture(phoneQueue.shift());
@@ -334,7 +336,7 @@ function buildUI() {
       store('hf-phone', '1');
       pollPhone(session);
     } catch (error) {
-      if (phoneRequest === session) phoneOff('Nur verfügbar, wenn die Galerie über „Galerie starten.bat“ läuft.');
+      if (phoneRequest === session) phoneOff('Nur verfügbar, wenn die Galerie über „Projektgalerie starten.cmd“ läuft.');
     }
   }
   async function pollPhone(session) {
@@ -356,8 +358,13 @@ function buildUI() {
       if (phoneRequest === session) phoneOff('Verbindung zum Galerie-Server verloren.');
     }
   }
-  phoneBtn.addEventListener('click', function () { if (phoneRequest) phoneOff('Handy getrennt.'); else phoneOn(); });
-  if (store('hf-phone') === '1') phoneOn();
+  if (localPhoneServer) {
+    phoneBtn.addEventListener('click', function () { if (phoneRequest) phoneOff('Handy getrennt.'); else phoneOn(); });
+    if (store('hf-phone') === '1') phoneOn();
+  } else {
+    phoneBtn.disabled = true;
+    phoneStatus.textContent = 'Die Handy-Brücke läuft lokal unter Windows über „Projektgalerie starten.cmd“. Verwende online die Kamera des Geräts, auf dem das Rezept geöffnet ist.';
+  }
 
   var leapBtn = document.getElementById('hf-leap');
   var leapStatus = document.getElementById('hf-leap-status');
