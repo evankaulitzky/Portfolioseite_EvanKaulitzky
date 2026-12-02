@@ -929,8 +929,11 @@
     var list = accepted.filter(function (s) { return M.upcoming ? !isSessionPast(s.dateKey, s.timeSlot) : isSessionPast(s.dateKey, s.timeSlot); });
     function info(s) {
       var st = db.users[s.studentEmail];
+      var requestNote = s.status === 'pending' && s.message
+        ? '<p class="request-note body-small">' + esc(s.message) + '</p>'
+        : '';
       return avatar(44, st && st.photoUri, s.studentName) + '<div class="grow"><div class="body-medium semibold">' + esc(s.studentName || s.studentEmail) + '</div>' +
-        studentLine(s.studentEmail) + '<div class="body-small muted-55">' + esc(formatSessionDateTime(s.dateKey, s.timeSlot)) + '</div></div>';
+        studentLine(s.studentEmail) + '<div class="body-small muted-55">' + esc(formatSessionDateTime(s.dateKey, s.timeSlot)) + '</div>' + requestNote + '</div>';
     }
     return '<div class="scroll"><div class="pad-list stack-12">' +
       card('<div class="pill-row">' + subTab('Upcoming Session', M.upcoming, 'subTab', '1') + subTab('Past Session', !M.upcoming, 'subTab', '0') +

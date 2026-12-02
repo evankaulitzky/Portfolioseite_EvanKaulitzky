@@ -30,7 +30,7 @@ function startCam(onStatus, onGesture) {
   Cam.onGesture = onGesture;
   if (!camSupported()) {
     onStatus(window.isSecureContext === false
-      ? 'Kamera nur über eine sichere Adresse möglich (https:// oder localhost). Über „Galerie starten.bat“ öffnen.'
+      ? 'Kamera nur über eine sichere Adresse möglich (https:// oder localhost). Über „Projektgalerie starten.cmd“ öffnen.'
       : 'Dieser Browser unterstützt keinen Kamerazugriff.', false);
     return;
   }
