@@ -85,7 +85,7 @@ kbd { padding: 2px 5px; border: 1px solid #506067; border-radius: 4px; color: va
 .tpad { position: fixed; left: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); width: clamp(86px, 22vw, 130px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #122638b8; border: 1px solid #75eaff99; touch-action: none; }
 .tpad i { width: 40%; aspect-ratio: 1; border-radius: 50%; background: #75eaff70; border: 1px solid var(--accent); pointer-events: none; }
 .touch-help { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0; padding: 6px 9px; border-radius: 6px; background: #0c1826eb; color: var(--text); font-size: .75rem; pointer-events: none; }
-.bit-fire { position: fixed; right: 16px; bottom: calc(48px + env(safe-area-inset-bottom)); min-height: 48px; border-color: #54db83; background: #0c251d; color: #b6ffcb; box-shadow: 0 0 16px #2aff6b40; touch-action: manipulation; }
+.bit-fire { position: fixed; right: 16px; bottom: calc(48px + env(safe-area-inset-bottom)); min-height: 48px; border-color: #54db83; background: #0c251d; color: #b6ffcb; box-shadow: 0 0 16px #2aff6b40; touch-action: none; }
 .bit-fire:hover, .bit-fire:active { background: #15422d; }
 .touch-on #tact:not([hidden]) { right: 16px; bottom: calc(107px + env(safe-area-inset-bottom)); }
 .touch-on #hud { display: none; }
