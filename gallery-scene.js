@@ -335,15 +335,22 @@
       g.fillText('101', w / 2, h / 2 - 2);
       g.fillText('011', w / 2, h / 2 + 38);
     });
-    const gridTexture = canvasTex(128, 128, (g, w, h) => {
+    const gridTexture = canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = '#000';
       g.fillRect(0, 0, w, h);
-      g.fillStyle = '#fff';
-      g.font = '12px monospace';
-      for (let y = 12; y <= h; y += 16) {
-        for (let x = 3; x < w; x += 16) g.fillText((x + y * y) % 17 < 8 ? '0' : '1', x, y);
+      const digitsPerAxis = 12; // Drei Zeichenreihen und -spalten pro Rasterfeld.
+      g.font = 'bold 17px monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (let row = 0; row < digitsPerAxis; row++) {
+        for (let col = 0; col < digitsPerAxis; col++) {
+          const value = (col * 5 + row * 7 + col * row * 3) % 17;
+          g.fillStyle = value < 5 ? '#aaa' : '#fff';
+          g.fillText(value % 2, (col + .5) * w / digitsPerAxis, (row + .5) * h / digitsPerAxis);
+        }
       }
     });
+    gridTexture.wrapS = gridTexture.wrapT = THREE.RepeatWrapping;
     const hitSpriteMaterial = new THREE.SpriteMaterial({ map: bitTexture, toneMapped: false, depthWrite: false });
     const bitEffects = Array.from({ length: 8 }, () => {
       const sprite = new THREE.Sprite(hitSpriteMaterial);
@@ -382,7 +389,7 @@
             vec2 coords = pillar ? surfaceUv * vec2(4.0, 2.0) : localPosition.xy;
             vec2 cell = abs(fract(coords * 2.0 - .5) - .5);
             float grid = 1.0 - smoothstep(.02, .09, min(cell.x, cell.y));
-            float digits = texture2D(code, fract(coords * .5)).r;
+            float digits = texture2D(code, coords * .5).r;
             vec3 green = mix(vec3(.015, .27, .075), vec3(.38, 1.0, .48), max(grid, digits * .85));
             gl_FragColor = vec4(green, opacity * mask);
           }
@@ -659,7 +666,16 @@
     movePad.addEventListener('pointerup', endMove);
     movePad.addEventListener('pointercancel', endMove);
     movePad.addEventListener('lostpointercapture', endMove);
-    document.getElementById('bitFire').addEventListener('click', sendBit);
+    const bitFire = document.getElementById('bitFire');
+    // Auch ein zweiter Finger erzeugt pointerdown, selbst wenn kein Klick folgt.
+    bitFire.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      sendBit();
+    });
+    bitFire.addEventListener('click', event => {
+      if (event.detail === 0) sendBit(); // Tastatur und assistive Technik.
+    });
     const tact = document.getElementById('tact');
     tact.onclick = () => { if (current) ui.openExhibit(current.data); };
 
