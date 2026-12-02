@@ -111,6 +111,7 @@
 .resume-sidebar ul { list-style: none; }
 .resume-sidebar a { text-underline-offset: .18em; color: var(--text); overflow-wrap: anywhere; }
 .resume-sidebar a:hover { color: var(--accent); }
+.resume-profile { margin: 0; color: var(--muted); font-size: .925rem; line-height: 1.6; }
 .resume-entries { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; }
 .resume-entries > li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: baseline; gap: 5px 15px; }
 .resume-date { color: var(--muted); font-size: .83rem; font-variant-numeric: tabular-nums; }
