@@ -240,7 +240,7 @@
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = '600 82px system-ui, sans-serif';
-        g.fillText('Bewerbungsunterlagen', w / 2, h / 2);
+        g.fillText('Nachweise auf Anfrage', w / 2, h / 2);
       }),
       transparent: true,
       toneMapped: false,
