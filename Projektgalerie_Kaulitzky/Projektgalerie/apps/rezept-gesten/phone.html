@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122b40">
 <title>Gesturezept – Handy als Kamera</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=gestenfeld">
 <style>
   :root { --bg: #122b40; --text: #fef9f4; --muted: #ccd8e0; }
   * { box-sizing: border-box; }
@@ -16,8 +16,8 @@
   h1 span { color: #f7b8d1; }
   p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
   /* Kamera-Vorschau aus camgesture.js, hier groß statt als kleines Eck-Fenster */
-  #hf-cam { position: relative !important; inset: auto !important; width: 100% !important;
-    height: auto !important; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #0c1927;
+  #hf-cam { position: relative !important; inset: auto !important; width: min(100%, calc(58dvh * var(--cam-ratio, 1.3333))) !important;
+    height: auto !important; aspect-ratio: 4 / 3; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #0c1927;
     border: 3px solid rgba(255,255,255,.25); }
   #hf-cam[hidden] { display: block !important; }
   #hf-cam video, #hf-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -28,7 +28,7 @@
   @keyframes fire { 0% { border-color: #ffd400; box-shadow: 0 0 0 8px rgba(255,212,0,.5); } 100% { border-color: rgba(255,255,255,.25); } }
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px;
     color: var(--muted); font-size: 15px; }
-  .arrow { position: absolute; inset: 0; display: grid; place-items: center; font-size: 110px; color: #ffd400;
+  .arrow { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; font-size: 110px; color: #ffd400;
     text-shadow: 0 4px 20px rgba(0,0,0,.6); opacity: 0; pointer-events: none; }
   .arrow.show { animation: arrow .7s ease-out; }
   @keyframes arrow { 0% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.25); } }
@@ -67,13 +67,14 @@
   <div class="count" id="count">0 Gesten gesendet</div>
 
   <div class="help">
+    Gesten nur im <b>grün markierten Feld</b> ausführen, außerhalb werden sie ignoriert.<br>
     <b>Wischen links / hoch</b> = nächster Schritt · <b>rechts / runter</b> = zurück.<br>
     <b>Zwei Finger als V halten</b> = Timer starten, pausieren oder fortsetzen. Senke die Hand kurz vor der nächsten Timer-Aktion.<br>
     Zügig und mit der ganzen Hand wischen, etwa 30–60 cm vor der Kamera. Ein ruhiger Hintergrund hilft.
   </div>
 </main>
 
-<script src="js/camgesture.js"></script>
+<script src="js/camgesture.js?v=gestenfeld"></script>
 <script>
 (function () {
   var statusEl = document.getElementById('status');
