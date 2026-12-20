@@ -124,8 +124,8 @@ window.EXHIBITS = [
   },
   {
     "title": "SurroundNotify",
-    "subtitle": "Sichtbare Hinweise für Gespräche und laute Geräusche",
-    "description": "SurroundNotify macht Alltagsgeräusche sichtbar. Im Browser kannst du ein Beispielgespräch und einen lauten Alarm auslösen, Hinweise anpassen und den Ereignisverlauf ansehen. Das optionale Live-Mikrofon wertet den Pegel lokal aus.",
+    "subtitle": "Live-Text und Warnungen bei lauten Geräuschen",
+    "description": "SurroundNotify unterstützt Menschen mit Hörverlust. Die Android-App zeigt Gespräche live als Text an und warnt bei lauten Geräuschen per Bildschirmhinweis, Vibration oder Kamerablitz.",
     "tech": [
       "Kotlin",
       "Jetpack Compose",
