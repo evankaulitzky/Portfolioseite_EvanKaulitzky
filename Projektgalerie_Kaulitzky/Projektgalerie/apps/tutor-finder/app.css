@@ -53,6 +53,7 @@ button:disabled { cursor: default; }
 .scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
 .hscroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .hscroll::-webkit-scrollbar { display: none; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── Typography ─────────────────────────────── */
 .headline-large { font-size: 28px; font-weight: 700; margin: 0; }
