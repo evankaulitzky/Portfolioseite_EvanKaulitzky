@@ -3,7 +3,7 @@
 #
 # Bei Bedarf startet eine verschluesselte "Handy-Bruecke" (https) im WLAN, damit ein Smartphone
 # als Kamera fuer die Gestensteuerung dienen kann. Das Handy erkennt die Geste selbst und schickt
-# nur das Ergebnis ("links", "rechts", ...) an den PC. Es werden keine Bilder uebertragen.
+# nur das Ergebnis ("weiter", "zurueck", "tippen", ...) an den PC. Es werden keine Bilder uebertragen.
 # Handys erlauben die Kamera nur ueber https - dafuer wird einmalig ein selbst signiertes
 # Zertifikat im Zertifikatspeicher des Benutzers angelegt (ohne Administratorrechte).
 param(
@@ -87,7 +87,7 @@ $bridgeScript = {
         $status = '302 Found'; $bytes = @(); $extra = "Location: /apps/rezept-gesten/phone.html`r`n"
       } elseif ($path -eq '/api/phone/gesture' -and $method -eq 'POST') {
         $dir = $body.Trim()
-        if (@('links', 'rechts', 'hoch', 'runter', 'tippen') -contains $dir) {
+        if (@('weiter', 'zurueck', 'links', 'rechts', 'hoch', 'runter', 'tippen') -contains $dir) {
           $shared.seq++
           [void]$shared.events.Add(@{ id = $shared.seq; dir = $dir })
           while ($shared.events.Count -gt 50) { $shared.events.RemoveAt(0) }

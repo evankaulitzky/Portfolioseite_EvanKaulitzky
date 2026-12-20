@@ -112,6 +112,7 @@ body.slides { --photo-width: 58vw; --nav-height: 72px; font-family: var(--sans);
 .hf-panel h3 { margin: 0 0 6px; font: 700 14px/1.35 var(--sans); }
 .hf-panel h3 span { margin-left: 4px; color: var(--wine); font-size: 11px; }
 .hf-panel p { margin: 0 0 7px; font: inherit; color: var(--muted); }
+.hf-panel p.hf-note { font-size: 12px; }
 .hf-panel section, .hf-panel > details { min-height: 0; padding: 9px 0; border-top: 1px solid var(--line); }
 .hf-panel summary { font-weight: 700; }
 .hf-panel section details { margin-top: 6px; }
@@ -150,6 +151,11 @@ body.slides { --photo-width: 58vw; --nav-height: 72px; font-family: var(--sans);
   border-radius: 8px; background: rgb(46 204 113 / 24%); pointer-events: none; transition: background-color .15s; }
 .hf-cam.zone-active .hf-cam-zone { background: rgb(46 204 113 / 42%); }
 .hf-cam.fire .hf-cam-zone { background: rgb(46 204 113 / 60%); }
+/* Erkannte Handseite */
+.hf-cam-side { position: absolute; z-index: 2; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+  background: rgb(22 120 64 / 88%); color: #fff; text-align: center; font: 700 10px/1.2 var(--sans); }
+.hf-cam-side.back { background: rgb(146 30 76 / 90%); }
+.hf-cam-pose:not([hidden]) ~ .hf-cam-side { display: none; }
 .hf-cam-pose { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; background: var(--navy);
   padding: 5px; text-align: center; font: 700 11px/1.15 var(--sans); }
 .hf-cam-pose::after { position: absolute; top: 0; left: 0; width: var(--hold-progress, 0%); height: 2px;
