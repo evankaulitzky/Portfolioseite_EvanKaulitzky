@@ -51,8 +51,6 @@ button:disabled { cursor: default; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .scroll::-webkit-scrollbar { width: 4px; }
 .scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
-.hscroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.hscroll::-webkit-scrollbar { display: none; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── Typography ─────────────────────────────── */
@@ -345,6 +343,8 @@ label.avatar:hover::after { content: ""; position: absolute; inset: 0; backgroun
 
 @media (max-width: 650px) {
   .login, .discovery-grid, .booking-grid { grid-template-columns: 1fr; }
+  .chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chip-row .chip { min-height: 44px; padding-inline: 8px; white-space: normal; }
   .brand-bar { min-height: 54px; gap: 6px; }
   .brand { font-size: 16px; }
   .brand-mark { display: none; }

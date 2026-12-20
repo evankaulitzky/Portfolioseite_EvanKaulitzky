@@ -237,6 +237,9 @@
         if (parsed && parsed.users && parsed.sessions) {
           db = parsed;
           if (!db.version) migrateDb(db);
+          Object.values(db.users).forEach(function (u) {
+            if (!Array.isArray(u.schoolLevel)) u.schoolLevel = u.schoolLevel ? [u.schoolLevel] : [];
+          });
           refreshDemoAvailability();
           return;
         }
@@ -531,6 +534,12 @@
       return '<button class="chip ' + (cls || '') + (active ? ' on' : '') + '" aria-pressed="' + active + '" data-act="' + act + '" data-v="' + esc(o) + '"' + attrs(extra) + '>' + esc(o) + '</button>';
     }).join('') + '</div>';
   }
+  function studentLevels(levels, action, cls) {
+    return '<div class="stack-8" role="group" aria-labelledby="school-levels" aria-describedby="levels-hint">' +
+      '<div class="title-small" id="school-levels">School levels</div>' +
+      '<div class="body-small muted-70" id="levels-hint">Select one or more.</div>' +
+      chipRow(STUDENT_LEVELS, function (o) { return levels.indexOf(o) >= 0; }, action, null, cls) + '</div>';
+  }
   function pillTabRow(tabs, sel, act) {
     return '<div class="pill-row">' + tabs.map(function (t, i) {
       return '<button class="pill' + (i === sel ? ' on' : '') + '" aria-pressed="' + (i === sel) + '" data-act="' + act + '" data-i="' + i + '">' + esc(t) + '</button>';
@@ -628,8 +637,7 @@
       '<input class="tf" data-bind="ui.student_registration_page.name" value="' + esc(R.name) + '" placeholder="Maria">' +
       '<div class="sp4"></div><div class="field-label">Subjects that I want to learn</div>' +
       chipRow(ALL_SUBJECTS, function (o) { return R.subjects.indexOf(o) >= 0; }, 'srToggle', { f: 'subjects' }) +
-      '<div class="sp4"></div><div class="field-label">School levels I am in</div>' +
-      chipRow(STUDENT_LEVELS, function (o) { return R.levels.indexOf(o) >= 0; }, 'srLevel') +
+      '<div class="sp4"></div>' + studentLevels(R.levels, 'srLevel') +
       '<div class="sp12"></div><button class="btn block tall" style="font-weight:600" data-act="srSave">Save &amp; Continue</button>' +
       '<button class="btn-text" style="width:100%;color:var(--text-50)" data-act="regBack">Back</button>' +
       '</div></div></div>';
@@ -897,9 +905,8 @@
         '<button class="btn red grow" style="min-height:32px;font-size:11px;font-weight:600" data-act="deleteAcc">Delete Account</button></div>') +
       card('<div class="title-small">Topics</div><div class="sp10"></div>' +
         chipRow(ALL_SUBJECTS, function (o) { return P.subjects.indexOf(o) >= 0; }, 'spSubject', null, 'grey')) +
-      card('<div class="title-small">School levels</div><div class="sp10"></div>' +
-        chipRow(STUDENT_LEVELS, function (o) { return P.levels.indexOf(o) >= 0; }, 'spLevel', null, 'grey')) +
-      '<button class="btn block" style="min-height:48px;font-weight:600" data-act="spSave"' + (has ? '' : ' disabled') + '>Save Settings</button>' +
+      card(studentLevels(P.levels, 'spLevel', 'grey')) +
+      '<button class="btn block" style="min-height:48px;font-weight:600" data-act="spSave"' + (has && P.levels.length ? '' : ' disabled') + '>Save Settings</button>' +
       '<button class="btn-outline" style="width:100%;min-height:48px;font-weight:600" data-act="logout">Logout</button>' +
       '<div style="height:16px"></div></div></div>';
   }
@@ -1087,13 +1094,16 @@
     scr.innerHTML = SCREENS[S.route] ? SCREENS[S.route]() : '';
     var sc = scr.querySelector('.scroll');
     if (sc && key === lastScrollKey) sc.scrollTop = top;
-    lastScrollKey = key;
     var msgs = scr.querySelector('#msgs');
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
     if (focusBind) {
       var f = scr.querySelector('[data-bind="' + focusBind + '"]');
       if (f) { f.focus(); try { if (selS != null) f.setSelectionRange(selS, selE); } catch (e) { /* ignore */ } }
+    } else if (ae && ae.matches('.chip[aria-pressed]') && key === lastScrollKey) {
+      var chip = scr.querySelector('.chip[data-act="' + ae.dataset.act + '"][data-v="' + ae.dataset.v + '"]');
+      if (chip) chip.focus({ preventScroll: true });
     }
+    lastScrollKey = key;
     renderDialog();
   }
 
@@ -1159,7 +1169,7 @@
     srLevel: function (d) { toggleIn(S.ui.student_registration_page.levels, d.v); render(); },
     srSave: function () {
       var R = S.ui.student_registration_page, u = me(); if (!u) return;
-      if (!R.name.trim() || !R.subjects.length || !R.levels.length) return showSnack('Add your name, subjects and school levels.');
+      if (!R.name.trim() || !R.subjects.length || !R.levels.length) return showSnack('Add your name, subjects and at least one school level.');
       u.name = R.name.trim(); u.subjects = R.subjects.slice(); u.schoolLevel = R.levels.slice();
       Auth.saveUserProfile(u);
       navigate('main');
