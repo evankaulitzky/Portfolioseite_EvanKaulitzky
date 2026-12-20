@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#171323">
 <meta name="description" content="SurroundNotify unterstützt Menschen mit Hörverlust. Die Android-App zeigt Gespräche live als Text an und warnt bei lauten Geräuschen per Bildschirmhinweis, Vibration oder Kamerablitz.">
 <title>SurroundNotify</title>
-<link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css?v=mic3">
+<script src="app.js?v=mic3" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -39,13 +39,13 @@
           <div class="transcript-heading"><h2 id="conversation-title">Gespräch</h2><span id="transcript-type"></span></div>
           <a class="transcript-feed" id="transcript-feed">
             <span id="previous-transcripts"></span>
-            <span id="transcript">Starte den Live-Text oder ein Beispielgespräch.</span>
+            <span id="transcript">Tippe auf „Live-Text starten“ und erlaube den Mikrofonzugriff.</span>
           </a>
           <span class="sr-only" role="status" id="speech-status"></span>
         </div>
         <div class="card-heading">
           <h2 id="signal-title">Geräuschpegel</h2>
-          <span class="chip" id="source-label">Simulation</span>
+          <span class="chip" id="source-label">Mikrofon aus</span>
         </div>
         <div class="waveform" id="waveform" aria-hidden="true"></div>
         <div class="meter" id="meter" role="meter" aria-label="Geräuschpegel" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0">
@@ -57,6 +57,7 @@
           <span><b id="threshold-value">7,8</b> Schwelle</span>
           <span><b id="frame-value">0 / 8</b> über Schwelle</span>
         </div>
+        <p id="input-hint" class="input-hint" hidden></p>
         <div class="alert-banner" id="alarm-banner" role="alert" hidden>
           <div><strong>Lautes Geräusch erkannt</strong><p id="alarm-caption"></p></div>
           <button type="button" class="quiet-button" id="dismiss-alarm" aria-label="Hinweis schließen">×</button>
@@ -64,11 +65,22 @@
       </article>
 
       <div class="side-stack">
-        <article class="control-card" aria-labelledby="mic-title">
+        <article class="control-card mic-panel" aria-labelledby="mic-title">
           <div class="card-heading"><h2 id="mic-title">Live-Mikrofon</h2><span class="chip" id="mic-state">Aus</span></div>
-          <p>Sprich auf Deutsch. Die Demo zeigt deine Worte live an und verarbeitet den Ton lokal im Browser.</p>
+          <p>Erlaube den Mikrofonzugriff für Geräusche und deutsche Sprache. Das Sprachmodell lädt beim ersten Start rund 47 MB.</p>
           <button type="button" class="button primary" id="toggle-mic" aria-describedby="mic-status">Live-Text starten</button>
           <p id="mic-status" class="status-text" role="status" hidden></p>
+          <button type="button" class="button" id="resume-mic" hidden>Ton aktivieren</button>
+          <button type="button" class="button" id="retry-local" hidden>Lokalen Live-Text starten</button>
+          <label class="input-device" id="input-device" hidden>Mikrofon wählen
+            <select id="mic-device"></select>
+          </label>
+          <details id="speech-options" hidden>
+            <summary>Andere Spracherkennung verwenden</summary>
+            <p>Alternativ kann dein Browser Sprache erkennen. Dabei kann er den Ton an seinen Anbieter senden, etwa an Apple in Safari oder Google in Chrome.</p>
+            <button type="button" class="button" id="use-browser">Browser-Erkennung starten</button>
+          </details>
+          <a id="open-direct" target="_blank" rel="noopener" hidden>App im eigenen Tab öffnen ↗</a>
           <label class="check-row"><input type="checkbox" id="save-transcripts" autocomplete="off"> <span id="save-label">Live-Text im Verlauf speichern</span></label>
         </article>
         <article class="control-card" aria-labelledby="demo-title">
@@ -154,7 +166,7 @@
 
     <section class="about-demo" aria-labelledby="browser-title">
       <h2 id="browser-title">In der Browser-Demo</h2>
-      <p>Die Demo erkennt deutsche Sprache lokal und stoppt das Mikrofon, wenn der Tab in den Hintergrund wechselt. Sie simuliert den Kamerablitz und zeigt die Vibration auf Geräten ohne Vibrationsfunktion am Bildschirm an.</p>
+      <p>Die Demo misst die Lautstärke auf dem PC oder Smartphone. Standardmäßig erkennt sie deutsche Sprache lokal. Nur wenn du die alternative Browser-Erkennung startest, kann dein Browser Ton an seinen Anbieter senden. Beim Wechsel in den Hintergrund schaltet sich das Mikrofon aus. Sie simuliert den Kamerablitz und zeigt die Vibration auf Geräten ohne Vibrationsfunktion am Bildschirm an.</p>
       <a href="#uebersicht">Zurück zur Übersicht</a>
     </section>
   </section>

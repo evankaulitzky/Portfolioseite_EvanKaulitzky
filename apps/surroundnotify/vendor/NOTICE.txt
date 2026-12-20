@@ -1,10 +1,19 @@
 SurroundNotify – Lokale Spracherkennung
 
 vosk.js
-Unveränderte Datei package/dist/vosk.js aus vosk-browser 0.0.8.
+Grundlage ist package/dist/vosk.js aus vosk-browser 0.0.8.
 Quelle https://registry.npmjs.org/vosk-browser/-/vosk-browser-0.0.8.tgz
-SHA-256 von vosk.js
+SHA-256 der Originaldatei
 29504515526e974f4cb053cf08811c4de5fb2a74007c0a5a957db50eaa8d5d0c
+Anpassung für SurroundNotify in createURL vor der Erstellung des Worker-Blobs
+Der Worker meldet den Downloadfortschritt in ganzen Prozent.
+Der IndexedDB-Cache ist optional. Bei gesperrtem Speicher oder einem
+Lesefehler lädt der Worker das Modell in den Arbeitsspeicher. Wenn das
+Speichern scheitert, verwendet er das bereits geladene Modell weiter.
+Der eingebettete Base64-Quelltext ist unverändert. Die lokalen Änderungen
+sind in vosk.js unter „SurroundNotify“ markiert.
+SHA-256 der angepassten Datei
+d234c997131665ef1ba9b701d83a32033d062f5df2281cb112cdb14f2eb0cbf7
 Apache License 2.0 (LICENSE.txt). Die Hinweise zu Vosk-Browser und den
 enthaltenen Komponenten einschließlich uuid 9.0.0 folgen unten.
 
