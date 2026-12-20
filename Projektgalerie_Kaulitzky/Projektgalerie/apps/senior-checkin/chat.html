@@ -70,7 +70,7 @@ body{padding-top:62px;}
 .bubble-wrap.in{align-items:flex-start;}
 .bubble-wrap.self{align-items:flex-end;}
 
-.bubble{max-width:78%;padding:9px 13px;border-radius:12px;font-size:14px;line-height:1.5;word-wrap:break-word;}
+.bubble{max-width:78%;padding:9px 13px;border-radius:12px;font-size:14px;line-height:1.5;word-wrap:break-word;white-space:pre-line;}
 .bubble-wrap.out .bubble{background:var(--surface);border-bottom-right-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
 .bubble-wrap.in .bubble{background:var(--wa-in);border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
 .bubble-wrap.self .bubble{background:var(--wa-out);border-bottom-right-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);}
@@ -247,7 +247,7 @@ function fmt(ts){ return new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit'
 function fmtDate(ts){ return new Date(ts).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}); }
 
 function kindLabel(kind){
-  return {'check':'Daily Check-in','reminder':'Erinnerung','alert':'Alarm','verification':'Verifizierung',
+  return {'check':'Daily Check-in','checkin':'Daily Check-in','reminder':'Erinnerung','alert':'Alarm','verification':'Verifizierung',
     'info':'Info','senior_message':'Deine Nachricht','incoming':'Deine Antwort (WhatsApp)',
     'reminder_response':'Erinnerungsantwort','hilfe':'Hilferuf','answer':'Antwort'}[kind]||kind;
 }
@@ -284,11 +284,11 @@ function buildSeniorBubble(m){
   lbl.textContent = isOut ? kindLabel(m.kind) : (isSelf ? 'Du (App)' : 'Du (WhatsApp)');
   wrap.appendChild(lbl);
   const b=document.createElement('div'); b.className='bubble';
-  if(m.kind==='check') b.classList.add('check');
+  if(m.kind==='check'||m.kind==='checkin') b.classList.add('check');
   else if(m.kind==='reminder') b.classList.add('reminder');
   else if(m.kind==='hilfe') b.classList.add('hilfe');
   else if(m.kind==='incoming'&&m.body.toLowerCase().startsWith('ja')) b.classList.add('ok-response');
-  b.textContent=m.body;
+  b.innerHTML=waText(m.body);
   const ts=document.createElement('span'); ts.className='ts'; ts.textContent=fmt(m.ts); b.appendChild(ts);
   wrap.appendChild(b); return wrap;
 }
@@ -460,7 +460,7 @@ function renderAlarmInbox(senior, notifs){
     const time = new Date(m.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
     return sep+`<div class="bubble-wrap out">
       <div class="bubble-label">System</div>
-      <div class="bubble ${kindCls}">${esc(m.body)}<span class="ts">${time}</span></div>
+      <div class="bubble ${kindCls}">${waText(m.body)}<span class="ts">${time}</span></div>
     </div>`;
   }).join('');
 
@@ -515,12 +515,12 @@ function renderSelfWindow(){
     if(day!==lastDay){ lastDay=day; sep=`<div class="day-sep">${fmtDate(m.ts)}</div>`; }
     const isOut=m.direction==='out', isSelf=m.direction==='senior';
     const wrapCls=isOut?'out':isSelf?'self':'in';
-    const kindCls=m.kind==='check'?'check':m.kind==='reminder'?'reminder':m.kind==='hilfe'?'hilfe':
+    const kindCls=(m.kind==='check'||m.kind==='checkin')?'check':m.kind==='reminder'?'reminder':m.kind==='hilfe'?'hilfe':
       (isSelf&&m.body.toLowerCase().startsWith('ja'))?'ok-response':'';
     const lbl=isOut?kindLabel(m.kind):(isSelf?'Du (App)':'Du (WhatsApp)');
     return sep+`<div class="bubble-wrap ${wrapCls}">
       <div class="bubble-label">${lbl}</div>
-      <div class="bubble ${kindCls}">${esc(m.body)}<span class="ts">${fmt(m.ts)}</span></div>
+      <div class="bubble ${kindCls}">${waText(m.body)}<span class="ts">${fmt(m.ts)}</span></div>
     </div>`;
   }).join('');
 
@@ -598,7 +598,7 @@ function renderCaregiverWindow(senior, messages){
     if(day!==lastDay){ lastDay=day; sep=`<div class="day-sep">${day}</div>`; }
     const isSeniorMsg = m.direction==='in'||m.direction==='senior';
     const wrapCls = isSeniorMsg ? 'self' : 'out';
-    const kindCls = m.kind==='check'?'check':m.kind==='reminder'?'reminder':m.kind==='hilfe'?'hilfe':
+    const kindCls = (m.kind==='check'||m.kind==='checkin')?'check':m.kind==='reminder'?'reminder':m.kind==='hilfe'?'hilfe':
       (isSeniorMsg&&m.body.toLowerCase().startsWith('ja'))?'ok-response':'';
     const lbl = isSeniorMsg
       ? (m.direction==='senior'?`${esc(senior.name)} (App)`:`${esc(senior.name)} (WhatsApp)`)
@@ -606,7 +606,7 @@ function renderCaregiverWindow(senior, messages){
     const time = new Date(m.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
     return sep+`<div class="bubble-wrap ${wrapCls}">
       <div class="bubble-label">${lbl}</div>
-      <div class="bubble ${kindCls}">${esc(m.body)}<span class="ts">${time}</span></div>
+      <div class="bubble ${kindCls}">${waText(m.body)}<span class="ts">${time}</span></div>
     </div>`;
   }).join('');
 
@@ -624,6 +624,7 @@ function renderCaregiverWindow(senior, messages){
   if(body) body.scrollTop=body.scrollHeight;
 }
 
+function waText(s){ return esc(s).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>'); }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 </script>
 <script src="push-init.js"></script>

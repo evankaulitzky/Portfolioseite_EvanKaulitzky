@@ -182,6 +182,10 @@
   function badRequest(field, message) {
     // Mirrors BindingErrorsResponse: JSON array of field errors in the "errors" header.
     var errors = [{ objectName: 'request', fieldName: field, fieldValue: '', errorMessage: message }];
+    // The Angular app only logs failed saves. Let the page tell the user what is missing.
+    setTimeout(function () {
+      try { window.dispatchEvent(new CustomEvent('petclinic:invalid', { detail: { field: field, message: message } })); } catch (e) { /* old browser */ }
+    }, 0);
     return res(400, null, { errors: JSON.stringify(errors) });
   }
   function required(obj, fields) {
@@ -220,7 +224,13 @@
     p.birthDate = normDate(b.birthDate);
     p.typeId = resolveType(b.type).id;
   }
+  function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
   function validateVisit(b) {
+    // Like Spring Petclinic's Visit entity: an empty date means today.
+    if (b && (b.date == null || b.date === '' || b.date === 'Invalid date')) { b.date = todayIso(); }
     if (!normDate(b.date)) { return badRequest('date', 'must not be null'); }
     return required(b, ['description']);
   }

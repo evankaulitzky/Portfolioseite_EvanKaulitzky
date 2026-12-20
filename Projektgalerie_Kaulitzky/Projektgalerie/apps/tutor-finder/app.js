@@ -408,13 +408,15 @@
     // by logging in as that tutor. Other (fictional) tutors auto-accept.
     var s = Repo.session(sessionId);
     if (!s || s.tutorEmail === DEMO_TUTOR) return;
+    // Remember the pending decision, so a reload does not leave the request pending forever.
+    if (!s.autoAccept) { s.autoAccept = true; persist(); }
     setTimeout(function () {
       var cur = Repo.session(sessionId);
       if (cur && cur.status === 'pending') {
         Repo.updateSessionStatus(sessionId, 'accepted');
         rerenderIfLoggedIn();
       }
-    }, 6000);
+    }, Math.max(800, (s.createdAt || 0) + 6000 - Date.now()));
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -1410,6 +1412,7 @@
   // ── Phone scaling + clock ────────────────────────────────────────────────
 
   loadDb();
+  db.sessions.forEach(function (s) { if (s.autoAccept && s.status === 'pending') simulateTutorDecision(s.id); });
   var saved = storageGet(SESSION_KEY);
   if (saved && db.users[saved]) {
     S.me = saved;

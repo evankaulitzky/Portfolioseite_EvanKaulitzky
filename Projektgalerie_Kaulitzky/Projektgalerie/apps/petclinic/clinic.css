@@ -488,3 +488,4 @@ app-root app-owner-list .xd-container > div:not(.table-responsive) { margin: 14p
   app-root app-visit-list .table th:last-child { width: 92px; }
   app-root app-visit-list .table .btn { padding-inline: 6px; }
 }
+.clinic-notice { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fdecea; color: #8a1c14; border: 1px solid #f5c2bd; font-weight: 600; }
