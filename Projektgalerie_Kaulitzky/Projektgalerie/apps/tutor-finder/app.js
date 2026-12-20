@@ -432,7 +432,7 @@
       case 'registration_page':
         return { name: '', subjects: [], levels: [], prefs: [], bio: '', price: '' };
       case 'student_registration_page':
-        return { name: '', subjects: [], level: null };
+        return { name: '', subjects: [], levels: [] };
 
       case 'calendar': {
         var now = new Date();
@@ -524,7 +524,7 @@
     return s;
   }
   function chipRow(options, isSel, act, extra, cls) {
-    return '<div class="hscroll">' + options.map(function (o) {
+    return '<div class="chip-row">' + options.map(function (o) {
       var active = Boolean(isSel(o));
       return '<button class="chip ' + (cls || '') + (active ? ' on' : '') + '" aria-pressed="' + active + '" data-act="' + act + '" data-v="' + esc(o) + '"' + attrs(extra) + '>' + esc(o) + '</button>';
     }).join('') + '</div>';
@@ -626,8 +626,8 @@
       '<input class="tf" data-bind="ui.student_registration_page.name" value="' + esc(R.name) + '" placeholder="Maria">' +
       '<div class="sp4"></div><div class="field-label">Subjects that I want to learn</div>' +
       chipRow(ALL_SUBJECTS, function (o) { return R.subjects.indexOf(o) >= 0; }, 'srToggle', { f: 'subjects' }) +
-      '<div class="sp4"></div><div class="field-label">School level I am in</div>' +
-      chipRow(STUDENT_LEVELS, function (o) { return R.level === o; }, 'srLevel') +
+      '<div class="sp4"></div><div class="field-label">School levels I am in</div>' +
+      chipRow(STUDENT_LEVELS, function (o) { return R.levels.indexOf(o) >= 0; }, 'srLevel') +
       '<div class="sp12"></div><button class="btn block tall" style="font-weight:600" data-act="srSave">Save &amp; Continue</button>' +
       '<button class="btn-text" style="width:100%;color:var(--text-50)" data-act="regBack">Back</button>' +
       '</div></div></div>';
@@ -883,9 +883,9 @@
   // ─── Student profile (StudentDashboard.kt → StudentProfileTab) ───
   function studentProfileTab(u) {
     var M = S.ui.main;
-    if (!M.sp) M.sp = { subjects: u.subjects.slice(), level: u.schoolLevel[0] || null, photo: u.photoUri || null };
+    if (!M.sp) M.sp = { subjects: u.subjects.slice(), levels: u.schoolLevel.slice(), photo: u.photoUri || null };
     var P = M.sp;
-    var has = !sameSet(P.subjects, u.subjects) || P.level !== (u.schoolLevel[0] || null) || P.photo !== (u.photoUri || null);
+    var has = !sameSet(P.subjects, u.subjects) || !sameSet(P.levels, u.schoolLevel) || P.photo !== (u.photoUri || null);
     return '<div class="scroll"><div class="stack-12" style="padding:0 16px">' +
       '<div class="row"><button class="icon-btn" data-act="closeProfile" aria-label="Back">' + icon('back') + '</button>' +
       '<span class="body-medium muted-70">Back to Dashboard</span></div>' +
@@ -895,8 +895,8 @@
         '<button class="btn red grow" style="min-height:32px;font-size:11px;font-weight:600" data-act="deleteAcc">Delete Account</button></div>') +
       card('<div class="title-small">Topics</div><div class="sp10"></div>' +
         chipRow(ALL_SUBJECTS, function (o) { return P.subjects.indexOf(o) >= 0; }, 'spSubject', null, 'grey')) +
-      card('<div class="title-small">School level</div><div class="sp10"></div>' +
-        chipRow(STUDENT_LEVELS, function (o) { return P.level === o; }, 'spLevel', null, 'grey')) +
+      card('<div class="title-small">School levels</div><div class="sp10"></div>' +
+        chipRow(STUDENT_LEVELS, function (o) { return P.levels.indexOf(o) >= 0; }, 'spLevel', null, 'grey')) +
       '<button class="btn block" style="min-height:48px;font-weight:600" data-act="spSave"' + (has ? '' : ' disabled') + '>Save Settings</button>' +
       '<button class="btn-outline" style="width:100%;min-height:48px;font-weight:600" data-act="logout">Logout</button>' +
       '<div style="height:16px"></div></div></div>';
@@ -919,7 +919,7 @@
 
   function studentLine(email) {
     var st = db.users[email];
-    var parts = [st && st.subjects[0] || '', st && st.schoolLevel[0] || ''].filter(Boolean);
+    var parts = [st && st.subjects[0] || '', st && st.schoolLevel.join(', ') || ''].filter(Boolean);
     return parts.length ? '<div class="body-small muted-70">' + esc(parts.join(' - ')) + '</div>' : '';
   }
   function tutorOverviewTab(u) {
@@ -1154,11 +1154,11 @@
     },
     regBack: function () { logout(); },
     srToggle: function (d) { toggleIn(S.ui.student_registration_page.subjects, d.v); render(); },
-    srLevel: function (d) { S.ui.student_registration_page.level = d.v; render(); },
+    srLevel: function (d) { toggleIn(S.ui.student_registration_page.levels, d.v); render(); },
     srSave: function () {
       var R = S.ui.student_registration_page, u = me(); if (!u) return;
-      if (!R.name.trim() || !R.subjects.length || !R.level) return showSnack('Add your name, subjects and school level.');
-      u.name = R.name.trim(); u.subjects = R.subjects.slice(); u.schoolLevel = [R.level];
+      if (!R.name.trim() || !R.subjects.length || !R.levels.length) return showSnack('Add your name, subjects and school levels.');
+      u.name = R.name.trim(); u.subjects = R.subjects.slice(); u.schoolLevel = R.levels.slice();
       Auth.saveUserProfile(u);
       navigate('main');
     },
@@ -1319,10 +1319,10 @@
 
     // student profile
     spSubject: function (d) { toggleIn(M().sp.subjects, d.v); render(); },
-    spLevel: function (d) { M().sp.level = d.v; render(); },
+    spLevel: function (d) { toggleIn(M().sp.levels, d.v); render(); },
     spSave: function () {
       var u = me(), P = M().sp; if (!u || !P) return;
-      u.subjects = P.subjects.slice(); u.schoolLevel = P.level ? [P.level] : []; u.photoUri = P.photo;
+      u.subjects = P.subjects.slice(); u.schoolLevel = P.levels.slice(); u.photoUri = P.photo;
       Auth.saveUserProfile(u); render(); showSnack('Settings saved');
     },
 
