@@ -755,7 +755,7 @@ async function loadReminders(seniorId){
     const trashSvg=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>`;
   list.innerHTML=rows.map(r=>{
     const isPending=r.active_event_status&&r.active_event_status!=='done'&&r.active_event_status!=='alarm'&&r.active_event_status!=='acknowledged';
-    const hint=isPending?null:checkInCountdown(r.send_time,tz);
+    const hint=isPending?null:reminderCountdown(r.send_time,tz,r.is_daily!==0,r.start_date,r.end_date,r.last_sent_date);
     const isDaily=r.is_daily!==0;
     const noInteract=r.requires_interaction===0;
     let typeInfo='';
@@ -773,11 +773,11 @@ async function loadReminders(seniorId){
           <div class="reminder-time">${esc(r.send_time)}</div>
           ${isPending
             ? `<span class="checkin-hint" style="font-size:10px;padding:2px 7px;background:#fff3cd;color:#856404;">Wartet auf Antwort</span>`
-            : hint?`<span class="checkin-hint" data-time-hint="${esc(r.send_time)}" data-tz="${esc(tz)}" style="font-size:10px;padding:2px 7px;">${esc(hint)}</span>`:''
+            : hint?`<span class="checkin-hint" data-time-hint="${esc(r.send_time)}" data-tz="${esc(tz)}" data-daily="${r.is_daily!==0?1:0}" data-start="${esc(r.start_date||'')}" data-end="${esc(r.end_date||'')}" data-sent="${esc(r.last_sent_date||'')}" style="font-size:10px;padding:2px 7px;">${esc(hint)}</span>`:''
           }
         </div>
         <div class="reminder-msg">
-          <div>${esc(r.message)}</div>
+          <div>${esc(s?String(r.message).replace(/\{name\}/g,s.name):r.message)}</div>
           <div class="rem-type-badge">${esc(typeInfo)}</div>
         </div>
         <div class="reminder-btns">
@@ -1415,6 +1415,31 @@ function checkInCountdown(checkTimeStr, timezone) {
   } catch(e) { return ''; }
 }
 
+// Wie checkInCountdown, berücksichtigt aber Start-/Enddatum und einmalige Erinnerungen.
+function reminderCountdown(timeStr, timezone, isDaily, startDate, endDate, lastSent) {
+  try {
+    const [h, m] = timeStr.split(':').map(Number);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
+    }).formatToParts(new Date());
+    const get = type => parts.find(p => p.type === type).value;
+    const today = `${get('year')}-${get('month')}-${get('day')}`;
+    const curMin = (parseInt(get('hour')) % 24) * 60 + parseInt(get('minute'));
+    const addDays = (day, n) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    let next = startDate && startDate > today ? startDate : today;
+    if (next === today && h * 60 + m <= curMin) next = addDays(today, 1);
+    if (!isDaily && (!startDate || next !== startDate)) return lastSent ? 'Gesendet' : 'Vergangen';
+    if (isDaily && endDate && next > endDate) return 'Abgelaufen';
+    if (next === today || next === addDays(today, 1)) {
+      const diffMin = (next === today ? 0 : 24 * 60) + h * 60 + m - curMin;
+      const prefix = next === today ? 'heute' : 'morgen';
+      return diffMin < 60 ? `${prefix} in ${diffMin} Min.` : `${prefix} in ${Math.floor(diffMin / 60)} Std.`;
+    }
+    const [y, mo, d] = next.split('-');
+    return `am ${d}.${mo}.${y}`;
+  } catch (e) { return ''; }
+}
+
 function updateCheckInHint(id, timezone) {
   const timeEl = document.getElementById('ef-time-'+id);
   const hintEl = document.getElementById('ef-time-hint-'+id);
@@ -1527,7 +1552,9 @@ setInterval(()=>{
 setInterval(()=>{
   document.querySelectorAll('[data-time-hint]').forEach(el=>{
     const t=el.dataset.timeHint, tz=el.dataset.tz;
-    if(t&&tz) el.textContent=checkInCountdown(t,tz);
+    if(t&&tz) el.textContent=el.dataset.daily!==undefined
+      ? reminderCountdown(t,tz,el.dataset.daily==='1',el.dataset.start||null,el.dataset.end||null,el.dataset.sent||null)
+      : checkInCountdown(t,tz);
   });
   allSeniors.forEach(s=>{
     const tEl=document.getElementById('ef-time-'+s.id);

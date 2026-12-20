@@ -140,34 +140,57 @@
     S.s_heinz.last_check_date = y; S.s_heinz.last_status = 'ok';
 
     // ── Heute (nur wenn genug vom Tag vergangen ist) ──
+    // Each event uses the configured time (check_time / send_time) and appears only once it is in the past.
     var ds = dayStartOf(t);
-    if (now - ds > 3 * 3600000) {
-      var base = Math.min(ds + 8 * 3600000, now - 3 * 3600000);
-      var m = 60000;
+    var m = 60000;
+    var base = ds + 8 * 3600000;
+    if (now > base + 4 * m) {
       db.check_events.push({ id: uid(), senior_id: 's_ursula', sent_at: base, status: 'ok', responded_at: base + 4 * m, response: 'Ja, alles gut!' });
       log(base, 'out', P.ursula, buildMessage(S.s_ursula.check_message, 'Ursula'), 'checkin', 's_ursula');
       log(base + 4 * m, 'in', P.ursula, 'Ja, alles gut!', 'incoming', 's_ursula');
       S.s_ursula.last_check_date = t; S.s_ursula.last_status = 'ok';
+    }
 
-      var hb = base + 30 * m;
+    var hb = ds + 9.5 * 3600000;
+    if (now > hb + 13 * m) {
       db.check_events.push({ id: uid(), senior_id: 's_heinz', sent_at: hb, status: 'ok', reminder_sent_at: hb + 10 * m, responded_at: hb + 13 * m, response: 'Ja' });
       log(hb, 'out', P.heinz, buildMessage(S.s_heinz.check_message, 'Heinz'), 'checkin', 's_heinz');
       log(hb + 10 * m, 'out', P.heinz, 'Heinz, wir haben noch keine Antwort erhalten. Alles in Ordnung? Bitte antworten Sie mit Ja oder Nein.', 'reminder', 's_heinz');
       log(hb + 10 * m, 'out', P.julia, 'ℹ️ Heinz hat seit 10 Minuten nicht auf den Daily Check geantwortet.', 'info', 's_heinz');
       log(hb + 13 * m, 'in', P.heinz, 'Ja', 'incoming', 's_heinz');
       S.s_heinz.last_check_date = t; S.s_heinz.last_status = 'ok';
+    }
 
-      var rb = base + 120 * m;
+    var rb = ds + 10 * 3600000;
+    if (now > rb + 7 * m) {
       db.reminder_events.push({ id: uid(), reminder_id: 'r_med', senior_id: 's_ursula', sent_at: rb, status: 'done', responded_at: rb + 7 * m, response: 'Ja', reminded_1_at: null, alert_sent_at: null, next_escalation_at: null, requires_interaction: 1 });
       log(rb, 'out', P.ursula, 'Bitte denken Sie an Ihre Medikamente, Ursula.\n\nBitte antworten Sie mit *Ja* wenn erledigt oder *Nein* wenn noch nicht.', 'reminder', 's_ursula');
       log(rb + 7 * m, 'in', P.ursula, 'Ja', 'reminder_response', 's_ursula');
       log(rb + 7 * m, 'out', P.ursula, 'Danke! Schön, dass Sie sich darum gekümmert haben. 👍', 'info', 's_ursula');
       db.reminders[0].last_sent_date = t;
+    }
 
-      var fb = base + 150 * m;
+    var fb = ds + 10.5 * 3600000;
+    if (now > fb) {
       log(fb, 'senior', P.ursula, 'Ich gehe heute Nachmittag mit Inge spazieren 🌷', 'senior_message', 's_ursula');
       log(fb, 'out', P.julia, '💬 Nachricht von Ursula:\nIch gehe heute Nachmittag mit Inge spazieren 🌷', 'free_text', 's_ursula');
       log(fb, 'out', P.max, '💬 Nachricht von Ursula:\nIch gehe heute Nachmittag mit Inge spazieren 🌷', 'free_text', 's_ursula');
+    }
+
+    var drb = ds + 11 * 3600000;
+    if (now > drb + 5 * m) {
+      db.reminder_events.push({ id: uid(), reminder_id: 'r_drink', senior_id: 's_heinz', sent_at: drb, status: 'done', responded_at: drb + 5 * m, response: 'Ja', reminded_1_at: null, alert_sent_at: null, next_escalation_at: null, requires_interaction: 1 });
+      log(drb, 'out', P.heinz, 'Bitte ausreichend trinken, Heinz! 💧\n\nBitte antworten Sie mit *Ja* wenn erledigt oder *Nein* wenn noch nicht.', 'reminder', 's_heinz');
+      log(drb + 5 * m, 'in', P.heinz, 'Ja', 'reminder_response', 's_heinz');
+      log(drb + 5 * m, 'out', P.heinz, 'Danke! Schön, dass Sie sich darum gekümmert haben. 👍', 'info', 's_heinz');
+      db.reminders[2].last_sent_date = t;
+    }
+
+    var pb = ds + 14.5 * 3600000;
+    if (now > pb) {
+      db.reminder_events.push({ id: uid(), reminder_id: 'r_physio', senior_id: 's_ursula', sent_at: pb, status: 'done', responded_at: null, response: null, reminded_1_at: null, alert_sent_at: null, next_escalation_at: null, requires_interaction: 0 });
+      log(pb, 'out', P.ursula, 'Ursula, heute um 15 Uhr kommt die Physiotherapeutin.', 'reminder', 's_ursula');
+      db.reminders[1].last_sent_date = t;
     }
     // Verifizierungscode für die ausstehende Mitberechtigte
     log(now - 3600000, 'out', P.pending, 'Julia hat Sie als Mitberechtigte/r für Daily Care Assistant hinzugefügt.\n\nIhr Bestätigungscode: *482913*\n\nBitte antworten Sie mit diesem Code um Ihre Nummer zu bestätigen.', 'verification', null);
@@ -930,7 +953,7 @@
       if (e.alert_sent_at) ev.push({ ts: e.alert_sent_at, senior_name: n, type: 'alarm', label: 'Alarm · Familie alarmiert' });
     });
     db.reminder_events.filter(function (r) { return ids.indexOf(r.senior_id) >= 0 && inDay(r.sent_at); }).forEach(function (re) {
-      var n = name[re.senior_id], rem = remById(db, re.reminder_id), msg = rem ? rem.message : '';
+      var n = name[re.senior_id], rem = remById(db, re.reminder_id), msg = rem ? buildMessage(rem.message, n) : '';
       ev.push({ ts: re.sent_at, senior_name: n, type: 'scheduled_reminder', label: 'Erinnerung gesendet', body: msg });
       if (re.responded_at) {
         var done = re.status === 'done';

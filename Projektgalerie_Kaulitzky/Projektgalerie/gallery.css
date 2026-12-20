@@ -98,7 +98,9 @@ kbd { padding: 2px 5px; border: 1px solid #506067; border-radius: 4px; color: va
 .touch-on #prompt kbd { display: none; }
 
 @media (max-width: 640px) {
-  .viewer-header .action { padding-inline: 10px; }
+  .viewer-header { gap: 6px; padding: 6px 10px; }
+  .viewer-header .action { min-height: 36px; padding: 6px 10px; font-size: .8rem; }
+  .viewer-back-long { display: none; }
   #viewerTitle { order: -1; flex-basis: 100%; }
 }
 
