@@ -128,12 +128,13 @@
 .portal .catalog-head p { margin-top: 6px; }
 .portal .project-card, .document-list a { background: #101f30; }
 .portal .project-card:hover, .document-list a:hover { background: #182f46; border-top-color: #5aabc1; border-right-color: #5aabc1; border-bottom-color: #5aabc1; }
-.document-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 13px; margin: 0; padding: 0; list-style: none; }
-.document-list a { position: relative; display: grid; gap: 5px; height: 100%; min-height: 88px; padding: 15px 61px 15px 16px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
+.document-help { max-width: 72ch; line-height: 1.55; color: var(--muted); margin: 0 0 20px; }
+.document-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr)); gap: 13px; margin: 0; padding: 0; list-style: none; }
+.document-list a { position: relative; display: grid; gap: 5px; height: 100%; min-height: 130px; grid-template-rows: auto 1fr auto; padding: 16px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
 .document-list a:hover { border-left-color: #5aabc1; }
-.document-list strong { font-size: .95rem; overflow-wrap: anywhere; }
+.document-list strong { font-size: .95rem; hyphens: auto; overflow-wrap: anywhere; }
 .document-list span { color: var(--muted); font-size: .83rem; }
-.document-list .document-format { position: absolute; top: 17px; right: 13px; color: #ffc283; font-size: .72rem; font-weight: 720; }
+.document-list .document-format { margin-top: 12px; color: var(--accent); font-size: .85rem; font-weight: 720; }
 
 @media (max-width: 760px) {
   .hero { align-items: end; min-height: 0; }

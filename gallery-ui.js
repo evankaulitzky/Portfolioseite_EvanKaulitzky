@@ -17,18 +17,18 @@
   const repo = document.getElementById('viewerRepo');
   const info = document.getElementById('viewerInfo');
   const documentView = document.getElementById('viewerDocument');
-  const documentPage = document.getElementById('viewerDocumentPage');
-  const documentError = document.getElementById('viewerDocumentError');
   const desktop = /(?:^|[?&])programm=1(?:&|$)/.test(location.search);
   const documents = [...document.querySelectorAll('.document-list a')].map(link => {
-    const url = link.getAttribute('href');
-    return {
+    const item = {
       title: link.querySelector('strong').textContent,
       subtitle: link.querySelector('span').textContent,
       kind: 'document',
-      url,
-      preview: url.replace('unterlagen/', 'unterlagen/vorschau/').replace(/\.pdf$/, '.webp'),
     };
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      openExhibit(item, link);
+    });
+    return item;
   });
   let mode = 'portal';
   let previousMode = mode;
@@ -72,10 +72,7 @@
     frame.title = ex.title;
     const isDocument = ex.kind === 'document';
     const needsServer = ex.kind === 'game' && location.protocol === 'file:';
-    newTab.hidden = !ex.url || needsServer || (desktop && !isDocument);
-    newTab.textContent = isDocument
-      ? (desktop ? 'Vollständiges PDF öffnen' : 'Vollständiges PDF öffnen ↗')
-      : 'Neuer Tab ↗';
+    newTab.hidden = !ex.url || needsServer || desktop || isDocument;
     repo.hidden = !ex.repo;
     if (ex.url) newTab.href = ex.url;
     if (ex.repo) repo.href = ex.repo;
@@ -83,10 +80,17 @@
     info.hidden = isDocument || !frame.hidden;
     documentView.hidden = !isDocument;
     if (isDocument) {
-      documentPage.hidden = false;
-      documentError.hidden = true;
-      documentPage.alt = `${ex.title}, Vorschau der ersten Seite`;
-      documentPage.src = ex.preview;
+      const name = ex.title + ' · ' + ex.subtitle;
+      document.getElementById('accessDocument').textContent = name;
+      const subject = 'Zugriff auf Bewerbungsunterlagen – ' + ex.title;
+      const body = [
+        'Guten Tag Herr Kaulitzky,', '',
+        'bitte geben Sie mir Lesezugriff auf folgendes Dokument:', name, '',
+        'Name: ', 'Organisation: ', 'E-Mail für die Freigabe: ', '',
+        'Vielen Dank und freundliche Grüße',
+      ].join('\r\n');
+      document.getElementById('requestEmail').href =
+        'mailto:ekaulitzky@hotmail.de?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
       documentView.scrollTop = 0;
     } else if (frame.hidden) {
       const title = document.createElement('h2');
@@ -108,35 +112,9 @@
     closeButton.focus();
   }
 
-  function showFullDocument(show) {
-    documentView.hidden = show;
-    frame.hidden = !show;
-    frame.src = show ? project.url : 'about:blank';
-    newTab.textContent = show ? 'Zur ersten Seite' : 'Vollständiges PDF öffnen';
-  }
-
-  if (desktop) {
-    newTab.removeAttribute('target');
-    newTab.addEventListener('click', event => {
-      event.preventDefault();
-      showFullDocument(!documentView.hidden);
-    });
-    for (const link of portal.querySelectorAll('a[href^="unterlagen/"]')) {
-      const exhibit = documents.find(item => item.url === link.getAttribute('href'));
-      if (!exhibit) continue;
-      link.removeAttribute('target');
-      link.addEventListener('click', event => {
-        event.preventDefault();
-        openExhibit(exhibit, link);
-        showFullDocument(true);
-      });
-    }
-  }
-
   function closeViewer() {
     setMode(previousMode);
     frame.src = 'about:blank';
-    documentPage.removeAttribute('src');
     project = undefined;
     if (previousMode === 'room') scene?.focus();
     else returnFocus?.focus({ preventScroll: true });
@@ -230,11 +208,6 @@
   document.getElementById('roomExit').addEventListener('click', leaveRoom);
   overviewButton.addEventListener('click', () => toggleOverview(overview.hidden, true));
   closeButton.addEventListener('click', closeViewer);
-  documentPage.addEventListener('error', () => {
-    if (documentView.hidden) return;
-    documentPage.hidden = true;
-    documentError.hidden = false;
-  });
   window.addEventListener('keydown', viewerEscape);
   frame.addEventListener('load', () => {
     try {

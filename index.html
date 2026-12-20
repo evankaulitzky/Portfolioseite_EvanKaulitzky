@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Lebenslauf, Bewerbungsunterlagen und interaktive Projekte von Evan Kaulitzky.">
 <title>Evan Kaulitzky · Lebenslauf &amp; Projekte</title>
-<link rel="stylesheet" href="gallery.css">
-<link rel="stylesheet" href="portfolio.css">
+<link rel="stylesheet" href="gallery.css?v=anfrage1">
+<link rel="stylesheet" href="portfolio.css?v=anfrage1">
 </head>
 <body data-mode="portal">
 <main class="portal" id="portal">
@@ -170,7 +170,14 @@
         <h2 id="documents-heading">Bewerbungsunterlagen</h2>
         <button class="action" type="button" data-enter-room disabled>Zur Dokumentenwand <span aria-hidden="true">→</span></button>
       </div>
-      <p>Nachweise auf Anfrage.</p>
+      <p class="document-help">Wählen Sie ein Dokument aus. Ich prüfe jede Anfrage persönlich.</p>
+      <ul class="document-list">
+        <li><a href="mailto:ekaulitzky@hotmail.de?subject=Anfrage%20Lebenslauf"><strong>Lebenslauf</strong><span>Evan Kaulitzky</span><span class="document-format">Freigabe anfragen →</span></a></li>
+        <li><a href="mailto:ekaulitzky@hotmail.de?subject=Anfrage%20Arbeitszeugnis"><strong>Arbeitszeugnis</strong><span>Interlead Services GmbH</span><span class="document-format">Freigabe anfragen →</span></a></li>
+        <li><a href="mailto:ekaulitzky@hotmail.de?subject=Anfrage%20Praktikumszeugnis"><strong>Praktikumszeugnis</strong><span>Mercedes-Benz AG · Digital Factory Lab</span><span class="document-format">Freigabe anfragen →</span></a></li>
+        <li><a href="mailto:ekaulitzky@hotmail.de?subject=Anfrage%20Leistungsnachweis"><strong>Leistungsnachweis</strong><span>Hochschule Bremen</span><span class="document-format">Freigabe anfragen →</span></a></li>
+        <li><a href="mailto:ekaulitzky@hotmail.de?subject=Anfrage%20Immatrikulationsbescheinigung"><strong>Immatrikulations<wbr>bescheinigung</strong><span>Hochschule Bremen</span><span class="document-format">Freigabe anfragen →</span></a></li>
+      </ul>
     </div>
   </section>
 </main>
@@ -186,8 +193,7 @@
     <h2 id="standsHeading">Projekte</h2>
     <ol id="overviewList" aria-labelledby="standsHeading"></ol>
     <h2 id="roomDocumentsHeading">Bewerbungsunterlagen</h2>
-    <p>Nachweise auf Anfrage.</p>
-    <ul id="roomDocumentList" aria-labelledby="roomDocumentsHeading" hidden></ul>
+    <ul id="roomDocumentList" aria-labelledby="roomDocumentsHeading"></ul>
   </aside>
   <div id="prompt" hidden>
     <kbd>E</kbd>
@@ -210,16 +216,22 @@
     <a class="action" id="viewerRepo" target="_blank" rel="noopener">Quellcode ↗</a>
   </header>
   <iframe id="viewerFrame" title="Anwendung" allow="autoplay; fullscreen; gamepad; camera; microphone; clipboard-write"></iframe>
-  <div id="viewerDocument" tabindex="0" aria-label="Dokumentvorschau" hidden>
-    <img id="viewerDocumentPage" alt="">
-    <p id="viewerDocumentError" hidden>Die Vorschau konnte nicht geladen werden. Das vollständige PDF lässt sich oben öffnen.</p>
-  </div>
+  <section id="viewerDocument" aria-labelledby="accessTitle" hidden>
+    <div class="access-panel">
+      <p class="access-type">Bewerbungsunterlagen · Privat</p>
+      <h2 id="accessTitle">Zugriff anfragen</h2>
+      <p id="accessDocument"></p>
+      <p>Bitte senden Sie mir eine kurze E-Mail mit Ihrem Namen, Ihrer Organisation und der E-Mail-Adresse, für die Sie Zugriff benötigen. Ich prüfe die Anfrage und melde mich bei Ihnen.</p>
+      <a class="action primary" id="requestEmail">E-Mail vorbereiten</a>
+      <p class="access-note">Die Anfrage wird erst versendet, wenn Sie die Nachricht im Mailprogramm abschicken. Sie erreichen mich auch direkt unter <a href="mailto:ekaulitzky@hotmail.de">ekaulitzky@hotmail.de</a>.</p>
+    </div>
+  </section>
   <div id="viewerInfo" hidden></div>
 </section>
 
 <script src="exhibits.js"></script>
-<script src="gallery-ui.js"></script>
+<script src="gallery-ui.js?v=anfrage1"></script>
 <script src="vendor/three.min.js"></script>
-<script src="gallery-scene.js"></script>
+<script src="gallery-scene.js?v=anfrage1"></script>
 </body>
 </html>

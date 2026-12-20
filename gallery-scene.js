@@ -233,6 +233,43 @@
     const documentHeight = 2.09;
     const documentTrim = new THREE.MeshBasicMaterial({ color: 0x9c602d, toneMapped: false });
     const matBoard = new THREE.MeshBasicMaterial({ color: 0xdcd5c3, toneMapped: false });
+    const coverGeometry = new THREE.PlaneGeometry(documentWidth, documentHeight);
+    const coverMaterial = new THREE.MeshBasicMaterial({
+      map: canvasTex(640, 904, (g, w, h) => {
+        const cx = w / 2;
+        const background = g.createLinearGradient(0, 0, w, h);
+        background.addColorStop(0, '#284440');
+        background.addColorStop(1, '#101e22');
+        g.fillStyle = background;
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#e9c68880';
+        g.lineWidth = 3;
+        g.strokeRect(26, 26, w - 52, h - 52);
+
+        // Geschlossener Bügel und Schloss mit Schlüsselloch
+        g.strokeStyle = g.fillStyle = '#e9c688';
+        g.lineWidth = 24;
+        g.beginPath();
+        g.moveTo(cx - 56, 370);
+        g.arc(cx, 324, 56, Math.PI, 2 * Math.PI);
+        g.lineTo(cx + 56, 370);
+        g.stroke();
+        g.beginPath();
+        g.roundRect(cx - 98, 362, 196, 146, 24);
+        g.fill();
+        g.fillStyle = '#1a2927';
+        g.beginPath();
+        g.arc(cx, 422, 18, 0, 2 * Math.PI);
+        g.fill();
+        g.fillRect(cx - 8, 427, 16, 37);
+
+        g.fillStyle = '#eee3ca';
+        g.textAlign = 'center';
+        g.font = '600 50px system-ui, sans-serif';
+        g.fillText('Freigabe anfragen', cx, 620, w - 100);
+      }),
+      toneMapped: false,
+    });
 
     const wallTitle = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 1.35), new THREE.MeshBasicMaterial({
       map: canvasTex(1536, 192, (g, w, h) => {
@@ -277,23 +314,9 @@
       mount.position.set(0, documentY, .069);
       group.add(mount);
 
-      const paperMat = new THREE.MeshBasicMaterial({ color: 0xf9f8f4, toneMapped: false });
-      const paper = new THREE.Mesh(new THREE.PlaneGeometry(documentWidth, documentHeight), paperMat);
-      paper.position.set(0, documentY, .071);
-      group.add(paper);
-      const image = new Image();
-      image.onload = () => {
-        const scale = Math.min(documentWidth / image.naturalWidth, documentHeight / image.naturalHeight);
-        paper.scale.set(image.naturalWidth * scale / documentWidth, image.naturalHeight * scale / documentHeight, 1);
-        paperMat.map = new THREE.Texture(image);
-        paperMat.map.colorSpace = THREE.SRGBColorSpace;
-        paperMat.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        paperMat.map.needsUpdate = true;
-        paperMat.color.set(0xffffff);
-        paperMat.needsUpdate = true;
-        heroDirty = true;
-      };
-      image.src = data.preview;
+      const cover = new THREE.Mesh(coverGeometry, coverMaterial);
+      cover.position.set(0, documentY, .071);
+      group.add(cover);
 
       const caption = new THREE.Mesh(new THREE.PlaneGeometry(2.18, .46), new THREE.MeshBasicMaterial({
         map: canvasTex(960, 204, (g, w, h) => {
@@ -780,7 +803,7 @@
       tact.hidden = !available;
       if (available) {
         promptTitle.textContent = current.data.title;
-        const label = current.data.kind === 'document' ? 'Dokument öffnen' : current.data.url ? 'Projekt öffnen' : 'Details ansehen';
+        const label = current.data.kind === 'document' ? 'Zugriff anfragen' : current.data.url ? 'Projekt öffnen' : 'Details ansehen';
         promptSub.textContent = label;
         tact.textContent = label;
       }

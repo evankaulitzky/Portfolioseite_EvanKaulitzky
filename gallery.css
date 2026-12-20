@@ -74,9 +74,14 @@ kbd { padding: 2px 5px; border: 1px solid #506067; border-radius: 4px; color: va
 .viewer-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
 #viewerTitle { flex: 1 0 max-content; padding-inline: 4px; margin: 0; font-size: .95rem; }
 #viewerFrame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
-#viewerDocument { flex: 1; min-height: 0; overflow: auto; padding: clamp(10px, 3vw, 40px); background: #15263a; }
-#viewerDocument img { display: block; width: min(100%, 820px); height: auto; margin: 0 auto; background: #fff; box-shadow: 0 10px 55px #0007; }
-#viewerDocumentError { max-width: 38rem; margin: 24px auto; }
+#viewerDocument { flex: 1; min-height: 0; overflow: auto; display: grid; padding: clamp(16px, 5vw, 72px); }
+.access-panel { width: min(100%, 580px); margin: auto; padding: clamp(20px, 4vw, 40px); border: 1px solid var(--border); background: var(--panel); border-radius: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.access-panel h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.04em; line-height: 1.2; margin: 0; }
+.access-type { color: #ffc283; margin: 0 0 .75rem; font-size: .85rem; font-weight: 650; }
+#accessDocument { margin: .6rem 0 1.25rem; color: var(--accent); font-weight: 600; }
+.access-panel .action { margin: .4rem 0; }
+.access-note { color: var(--muted); font-size: .9rem; margin-bottom: 0; }
+.access-note a { text-underline-offset: .2em; }
 #viewerInfo { flex: 1; overflow: auto; width: min(100%, 780px); margin-inline: auto; padding: 32px var(--gutter); line-height: 1.65; }
 
 #touch, #tact { display: none; }
