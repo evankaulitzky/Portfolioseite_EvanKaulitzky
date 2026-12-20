@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122b40">
 <title>Gesturezept – Handy als Kamera</title>
-<link rel="stylesheet" href="css/style.css?v=gestenfeld">
+<link rel="stylesheet" href="css/style.css?v=handseite">
 <style>
   :root { --bg: #122b40; --text: #fef9f4; --muted: #ccd8e0; }
   * { box-sizing: border-box; }
@@ -68,13 +68,13 @@
 
   <div class="help">
     Gesten nur im <b>grün markierten Feld</b> ausführen, außerhalb werden sie ignoriert.<br>
-    <b>Wischen links / hoch</b> = nächster Schritt · <b>rechts / runter</b> = zurück.<br>
+    Die Handseite entscheidet, die Richtung ist egal: <b>Handfläche</b> zur Kamera = nächster Schritt · <b>Handrücken</b> zur Kamera = zurück.<br>
     <b>Zwei Finger als V halten</b> = Timer starten, pausieren oder fortsetzen. Senke die Hand kurz vor der nächsten Timer-Aktion.<br>
     Zügig und mit der ganzen Hand wischen, etwa 30–60 cm vor der Kamera. Ein ruhiger Hintergrund hilft.
   </div>
 </main>
 
-<script src="js/camgesture.js?v=gestenfeld"></script>
+<script src="js/camgesture.js?v=handseite"></script>
 <script>
 (function () {
   var statusEl = document.getElementById('status');
@@ -115,14 +115,16 @@
   }
   ping(); setInterval(ping, 2000);
 
-  var arrows = { links: '←', rechts: '→', hoch: '↑', runter: '↓', tippen: '⏱' };
+  var arrows = { weiter: '»', zurueck: '«', links: '←', rechts: '→', hoch: '↑', runter: '↓', tippen: '⏱' };
+  var labels = { weiter: 'weiter (Handfläche)', zurueck: 'zurück (Handrücken)', tippen: 'Timer' };
+  Cam.onNotice = function (msg) { setStatus(msg, ''); };
   function onGesture(dir) {
     arrow.textContent = arrows[dir] || '•';
     arrow.classList.remove('show'); void arrow.offsetWidth; arrow.classList.add('show');
     if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
     post('../../api/phone/gesture', dir).then(function (ok) {
       if (!ok) throw new Error('Geste abgelehnt');
-      var label = dir === 'tippen' ? 'Timer' : dir;
+      var label = labels[dir] || dir;
       sent++; countEl.textContent = sent + (sent === 1 ? ' Geste' : ' Gesten') + ' gesendet (zuletzt: ' + label + ')';
     }).catch(function () { setStatus('Geste konnte nicht gesendet werden – Verbindung zum PC prüfen.', 'err'); });
   }

@@ -6,13 +6,19 @@
 // innerhalb kurzer Zeit weit genug nach links/rechts/oben/unten, gilt das als Wischgeste.
 // Das Bild wird gespiegelt ausgewertet, damit "Hand nach rechts" auch rechts im Vorschaubild ist.
 // Gesten zählen nur im grün markierten Feld der Vorschau (GESTURE_ZONE); Bewegung außerhalb wird
-// ignoriert. Nur zügige Bewegungen zählen; die Rückbewegung der Hand nach einer Geste (z. B. Hand nach dem
+// ignoriert. Ob es vor oder zurück geht, entscheidet die Handseite (MediaPipe-Handerkennung):
+// Handfläche zur Kamera = weiter, Handrücken zur Kamera = zurück – die Wischrichtung ist egal.
+// Solange das Handmodell noch lädt, entscheidet die Richtung (links/hoch weiter, rechts/runter zurück). Nur zügige Bewegungen zählen; die Rückbewegung der Hand nach einer Geste (z. B. Hand nach dem
 // Hochwischen wieder senken) wird ignoriert, bis die Hand kurz ruhig war oder das Bild verlassen hat.
 var Cam = {
   W: 80, H: 60,
   stream: null, video: null, work: null, wctx: null, overlay: null, octx: null,
   prev: null, prevMean: 0, hist: [], lastFire: 0, timer: null, request: null,
   last: null,         // letzte ausgelöste Geste { dir, t, quietSince, settled } für die Rückbewegungs-Sperre
+  sides: [],          // erkannte Handseiten { t, palm, weight } der letzten Sekunden
+  pending: null,      // Wischbewegung, deren Handseite noch erkannt werden muss
+  motionStart: 0, lastMotionT: -Infinity,   // Beginn und letzter Zeitpunkt der aktuellen Bewegung
+  onNotice: null,     // Hinweis an die Oberfläche (z. B. Handseite nicht erkannt)
   sens: 0.5,          // 0 = unempfindlich, 1 = sehr empfindlich (Regler im Panel)
   facing: 'user',     // 'user' = Frontkamera, 'environment' = Rückkamera (Handy)
   onGesture: null, handTracking: null
@@ -28,6 +34,10 @@ var RETURN_MIN = 2000;         // ms: Gegenrichtung mindestens so lange gesperrt
 var RETURN_QUIET = 700;        // … und bis die Hand einmal so lange ruhig war (oder das Feld verlassen hat)
 var RETURN_MAX = 4500;         // spätestens dann wieder frei
 var OPPOSITE = { hoch: 'runter', runter: 'hoch', links: 'rechts', rechts: 'links' };
+var SIDE_BEFORE = 500;         // ms vor Beginn der Wischbewegung zählt die Handseite schon mit
+var SIDE_WAIT = 450;           // ms Wartezeit auf die Handseite, falls die Hand beim Wischen verwischt war
+var SIDE_SHOW = 600;           // ms Anzeige der zuletzt erkannten Handseite in der Vorschau
+var MOTION_PAUSE_MAX = 400;    // ms: so lange darf das Handmodell während einer Wischbewegung pausieren
 // Gestenfeld als Anteil des (gespiegelten) Kamerabilds; in der Vorschau grün markiert
 var GESTURE_ZONE = { x0: 0.2, x1: 0.8, y0: 0.15, y1: 0.85 };
 
@@ -65,10 +75,10 @@ function startCam(onStatus, onGesture) {
     buildCamPreview();
     Cam.video.srcObject = stream;
     var p = Cam.video.play(); if (p && p.catch) p.catch(function () {});
-    Cam.prev = null; Cam.hist = []; Cam.lastFire = -Infinity; Cam.last = null;
+    Cam.prev = null; Cam.hist = []; Cam.lastFire = -Infinity; Cam.last = null; Cam.sides = []; Cam.pending = null; Cam.lastMotionT = -Infinity;
     Cam.timer = setInterval(camStep, 50);   // ca. 20 Auswertungen pro Sekunde
     Cam.request = null;
-    onStatus('Wischgesten aktiv. Timer-Geste wird geladen …', true);
+    onStatus('Wischen aktiv, vorerst entscheidet die Richtung. Handerkennung wird geladen …', true);
     loadTimerGesture(stream, onStatus);
   }).catch(function (err) {
     if (Cam.request !== request) return;
@@ -93,6 +103,8 @@ function stopCam(onStatus) {
   if (Cam.video) Cam.video.srcObject = null;
   Cam.stream = null;
   Cam.handTracking = null;
+  Cam.pending = null;
+  Cam.sides = [];
   var box = document.getElementById('hf-cam');
   if (box) box.hidden = true;
   renderTimerPose(null, 0);
@@ -107,7 +119,9 @@ function loadTimerGesture(stream, onStatus) {
         baseOptions: { modelAssetPath: new URL('gesture_recognizer.task', camModelUrl).href, delegate: 'CPU' },
         runningMode: 'VIDEO',
         numHands: 1,
-        cannedGesturesClassifierOptions: { categoryAllowlist: ['Victory'], scoreThreshold: 0.55 }
+        // Kein Filter auf "Victory": sonst liefert das Modell nur Hände mit V-Zeichen und die
+        // Handseite (Fläche/Rücken) ließe sich beim Wischen nicht erkennen. Das V wird unten geprüft.
+        cannedGesturesClassifierOptions: { scoreThreshold: 0, maxResults: 3 }
       });
     }).catch(function (error) {
       camModelPromise = null;
@@ -119,11 +133,11 @@ function loadTimerGesture(stream, onStatus) {
     Cam.handTracking = {
       recognizer: recognizer, lastFrame: -Infinity, videoTime: -1,
       since: null, missingSince: null, latched: false,
-      onError: function () { onStatus('Wischen aktiv. Timer-Geste konnte nicht geladen werden.', true); }
+      onError: function () { onStatus('Wischen aktiv, die Richtung entscheidet. Handerkennung konnte nicht geladen werden.', true); }
     };
-    onStatus('Kamera aktiv. Halte Zeige- und Mittelfinger als V eine Sekunde ruhig ins Bild. Senke die Hand kurz vor der nächsten Timer-Aktion.', true);
+    onStatus('Kamera aktiv. Im grünen Feld wischen: Handfläche = weiter, Handrücken = zurück. Timer: Zeige- und Mittelfinger als V eine Sekunde ruhig halten, vor der nächsten Timer-Aktion die Hand kurz senken.', true);
   }).catch(function () {
-    if (Cam.stream === stream) onStatus('Wischen aktiv. Timer-Geste konnte nicht geladen werden.', true);
+    if (Cam.stream === stream) onStatus('Wischen aktiv, die Richtung entscheidet. Handerkennung konnte nicht geladen werden.', true);
   });
 }
 
@@ -198,11 +212,78 @@ function handInZone(points) {
   return inGestureZone(1 - x / ids.length, y / ids.length);
 }
 
+// Handfläche oder Handrücken? MediaPipe erkennt am Aussehen, ob es die linke oder rechte Hand ist.
+// Zusammen mit dem Drehsinn Handgelenk → Zeigefinger- → Kleinfingeransatz im ungespiegelten
+// Kamerabild ergibt das die sichtbare Seite (geprüft an Fotos von Handflächen und Handrücken
+// beider Hände, auch gespiegelt). Die Drehung der Hand in der Bildebene spielt keine Rolle.
+function handSide(result, aspect) {
+  var pts = result.landmarks && result.landmarks[0];
+  var list = result.handedness || result.handednesses || [];
+  var cat = list[0] && list[0][0];
+  if (!pts || pts.length !== 21 || !cat || !handInZone(pts)) return null;
+  var w = pts[0], a = pts[5], b = pts[17];
+  var ax = (a.x - w.x) * aspect, ay = a.y - w.y, bx = (b.x - w.x) * aspect, by = b.y - w.y;
+  var len = Math.hypot(ax, ay) * Math.hypot(bx, by);
+  if (!(len > 0)) return null;
+  var turn = (ax * by - ay * bx) / len;
+  if (Math.abs(turn) < 0.15 || cat.score < 0.6) return null;   // Hand von der Seite gesehen: unklar
+  return { palm: (cat.categoryName === 'Right') === (turn < 0), weight: cat.score * Math.min(1, Math.abs(turn) / 0.4) };
+}
+
+// Überwiegende Handseite seit "from" ('palm', 'back' oder null)
+function recentSide(from) {
+  var score = 0;
+  for (var i = 0; i < Cam.sides.length; i++) {
+    var s = Cam.sides[i];
+    if (s.t >= from) score += s.palm ? s.weight : -s.weight;
+  }
+  if (Math.abs(score) < 0.3) return null;
+  return score > 0 ? 'palm' : 'back';
+}
+
+function renderHandSide(now) {
+  var badge = document.getElementById('hf-cam-side');
+  if (!badge) return;
+  var last = Cam.sides[Cam.sides.length - 1];
+  var text = last && now - last.t < SIDE_SHOW ? (last.palm ? 'Handfläche ›' : '‹ Handrücken') : '';
+  if (badge.textContent !== text) badge.textContent = text;
+  badge.hidden = !text;
+  badge.classList.toggle('back', !!last && !last.palm);
+}
+
+function fireCamGesture(name) {
+  flashCamPreview();
+  if (Cam.onGesture) Cam.onGesture(name);
+}
+
+// Wischbewegung mit der erkannten Handseite auslösen; ohne Handmodell entscheidet die Richtung
+function resolvePending(now) {
+  var p = Cam.pending;
+  if (!p) return;
+  var side = recentSide(p.from);
+  if (side) {
+    Cam.pending = null;
+    if (Cam.last) Cam.last.side = side;
+    fireCamGesture(side === 'palm' ? 'weiter' : 'zurueck');
+    return;
+  }
+  if (!Cam.handTracking) { Cam.pending = null; fireCamGesture(p.dir); return; }
+  if (now - p.t >= SIDE_WAIT) {
+    Cam.pending = null;
+    if (Cam.onNotice) Cam.onNotice('Handseite nicht erkannt – Hand beim Wischen deutlich ins grüne Feld halten.');
+  }
+}
+
 function camTimerStep(video, now) {
   var hand = Cam.handTracking;
   if (!hand) return false;
   var frameGap = now - hand.lastFrame;
   if (frameGap < TIMER_POSE_FRAME_INTERVAL || video.currentTime === hand.videoTime) return hand.since !== null;
+  // Das Handmodell braucht viel Rechenzeit. Sobald die Handseite einer Bewegung bekannt ist,
+  // pausiert es kurz, damit die Bewegungserkennung dicht genug abtastet.
+  var newest = Cam.sides[Cam.sides.length - 1];
+  var sideKnown = !!newest && newest.t >= Cam.motionStart - SIDE_BEFORE;
+  if (hand.since === null && !Cam.pending && sideKnown && now - Cam.lastMotionT < 120 && frameGap < MOTION_PAUSE_MAX) return false;
   if (frameGap >= TIMER_POSE_RELEASE) {
     // A stalled camera or background tab cannot finish a hold or prove a release.
     if (!hand.latched) hand.since = null;
@@ -212,6 +293,9 @@ function camTimerStep(video, now) {
   hand.videoTime = video.currentTime;
   try {
     var result = hand.recognizer.recognizeForVideo(video, now);
+    var side = handSide(result, (video.videoWidth || 4) / (video.videoHeight || 3));
+    if (side) { side.t = now; Cam.sides.push(side); }
+    while (Cam.sides.length && now - Cam.sides[0].t > 3000) Cam.sides.shift();
     var categories = result.gestures[0] || [];
     var threshold = hand.since === null ? 0.65 : 0.55;
     var isVictory = (categories.some(function (gesture) { return gesture.categoryName === 'Victory' && gesture.score >= threshold; }) ||
@@ -270,6 +354,13 @@ function buildCamPreview() {
     label.hidden = true;
     box.appendChild(label);
   }
+  if (!document.getElementById('hf-cam-side')) {
+    var badge = document.createElement('span');
+    badge.id = 'hf-cam-side';
+    badge.className = 'hf-cam-side';
+    badge.hidden = true;
+    box.appendChild(badge);
+  }
   box.hidden = false;
 }
 
@@ -305,7 +396,10 @@ function camStep() {
   var now = performance.now();
   var o = Cam.octx;
   o.clearRect(0, 0, W, H);
-  if (camTimerStep(v, now)) {
+  var posing = camTimerStep(v, now);
+  resolvePending(now);
+  renderHandSide(now);
+  if (posing) {
     Cam.prev = null;
     Cam.hist = [];
     setZoneActive(true);
@@ -344,6 +438,10 @@ function camStep() {
   Cam.prev = gray;
   Cam.prevMean = mean;
   setZoneActive(moving);
+  if (moving) {
+    if (now - Cam.lastMotionT > 150) Cam.motionStart = now;
+    Cam.lastMotionT = now;
+  }
 
   var last = Cam.last;
   if (last && !last.settled) {
@@ -361,21 +459,27 @@ function camStep() {
     for (var n = 1; n < h.length; n++) o.lineTo(h[n].x * W, h[n].y * H);
     o.stroke();
   }
-  if (now - Cam.lastFire < SWIPE_LOCK || h.length < 4) return;
+  if (now - Cam.lastFire < SWIPE_LOCK || h.length < 3) return;
 
-  var dir = detectSwipe(h);
-  if (!dir) return;
+  var swipe = detectSwipe(h);
+  if (!swipe) return;
+  var dir = swipe.dir;
+  var sideFrom = swipe.from - SIDE_BEFORE;
   Cam.hist = [];
   if (last && dir === OPPOSITE[last.dir] && returnLocked(now)) {
-    // Rückbewegung der vorigen Geste: verwerfen; die Sperre hält, bis die Hand wieder ruhig war
-    last.quietSince = null;
-    last.settled = false;
-    return;
+    // Rückbewegung der vorigen Geste (gleiche Handseite): verwerfen; die Sperre hält, bis die Hand
+    // wieder ruhig war. Zeigt die Hand jetzt die andere Seite, ist es eine neue Geste.
+    var side = recentSide(sideFrom);
+    if (!side || side === last.side) {
+      last.quietSince = null;
+      last.settled = false;
+      return;
+    }
   }
   Cam.lastFire = now;
-  Cam.last = { dir: dir, t: now, quietSince: null, settled: false };
-  flashCamPreview();
-  if (Cam.onGesture) Cam.onGesture(dir);
+  Cam.last = { dir: dir, t: now, quietSince: null, settled: false, side: null };
+  Cam.pending = { dir: dir, from: sideFrom, t: now };
+  resolvePending(now);
 }
 
 // Ist die Gegenrichtung der letzten Geste noch gesperrt?
@@ -388,21 +492,22 @@ function returnLocked(now) {
   return !last.settled;
 }
 
-// Sucht im Verlauf eine zügige, überwiegend gerade Bewegung. Langsames Heben oder Senken
+// Sucht im Verlauf eine zügige, überwiegend gerade Bewegung ({ dir, from } oder null). Langsames Heben oder Senken
 // der Hand (Vorbereitung einer Geste) erreicht die Mindestgeschwindigkeit nicht.
 function detectSwipe(h) {
-  var need = 0.36 - Cam.sens * 0.16;                   // nötiger Weg (Anteil der Bildbreite/-höhe)
+  var need = (0.36 - Cam.sens * 0.16) * 0.8;           // nötiger Weg (Anteil der Bildbreite/-höhe), alle Richtungen gleich
   var vmin = 1.1 - Cam.sens * 0.6;                     // nötiges Tempo (Bildbreiten/-höhen pro Sekunde)
   var n = h.length;
-  var b = avg(h.slice(-2)), bt = (h[n - 1].t + h[n - 2].t) / 2;
-  for (var i = 0; i + 3 < n; i++) {
-    var a = avg(h.slice(i, i + 2)), at = (h[i].t + h[i + 1].t) / 2;
+  var k = n >= 5 ? 2 : 1;                              // Mittelwert aus 2 Punkten, bei wenigen Punkten Einzelwerte
+  var b = avg(h.slice(-k)), bt = (h[n - 1].t + h[n - k].t) / 2;
+  for (var i = 0; i + k + 1 < n; i++) {
+    var a = avg(h.slice(i, i + k)), at = (h[i].t + h[i + k - 1].t) / 2;
     var dt = (bt - at) / 1000;
     if (dt < 0.08) break;
     var dx = b.x - a.x, dy = b.y - a.y, dir = null;
     if (Math.abs(dx) > need && Math.abs(dx) > 1.5 * Math.abs(dy)) dir = dx > 0 ? 'rechts' : 'links';
-    else if (Math.abs(dy) > need * 0.8 && Math.abs(dy) > 1.5 * Math.abs(dx)) dir = dy > 0 ? 'runter' : 'hoch';
-    if (dir && Math.hypot(dx, dy) / dt >= vmin) return dir;
+    else if (Math.abs(dy) > need && Math.abs(dy) > 1.5 * Math.abs(dx)) dir = dy > 0 ? 'runter' : 'hoch';
+    if (dir && Math.hypot(dx, dy) / dt >= vmin) return { dir: dir, from: h[i].t };
   }
   return null;
 }

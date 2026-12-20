@@ -163,7 +163,8 @@ function buildUI() {
     '<button type="button" class="close" data-act="panel" aria-label="Schließen">&times;</button>' +
     '<h2 id="hf-panel-title">Freihändig steuern</h2>' +
     '<section><h3>Webcam</h3>' +
-    '<p>Wische zügig im <b>grün markierten Feld</b> der Kameravorschau: links oder hoch für den nächsten Schritt, rechts oder runter für den vorherigen. Gesten außerhalb des Felds zählen nicht, das Zurückführen der Hand danach wird ignoriert. Für den Timer zwei Finger als V im Feld halten und die Hand anschließend kurz senken.</p>' +
+    '<p>Wische zügig im <b>grün markierten Feld</b> der Kameravorschau. Die Handseite entscheidet, die Richtung ist egal: <b>Handfläche</b> zur Kamera = nächster Schritt, <b>Handrücken</b> zur Kamera = vorheriger Schritt. Gesten außerhalb des Felds zählen nicht, das Zurückführen der Hand danach wird ignoriert. Für den Timer zwei Finger als V im Feld halten und die Hand anschließend kurz senken.</p>' +
+    '<p class="hf-note">Solange das Handmodell lädt, gilt die Richtung: links oder hoch = weiter, rechts oder runter = zurück.</p>' +
     '<div class="row"><button type="button" id="hf-cam-btn" class="primary">Kamera einschalten</button></div>' +
     '<label class="hf-range">Empfindlichkeit <input type="range" id="hf-cam-sens" min="0" max="100" value="50"></label>' +
     '<div class="status" id="hf-cam-status" role="status"></div></section>' +
@@ -200,6 +201,8 @@ function buildUI() {
       '<button type="button" data-swipe="hoch" title="Wischen hoch = weiter">Wischen hoch</button>' +
       '<button type="button" data-swipe="runter" title="Wischen runter = zurück">Wischen runter</button>' +
       '<button type="button" data-tap title="Tippen in die Luft = Timer">Geste: Tippen (Timer)</button>' +
+      '<button type="button" data-cam="weiter" title="Kamera: Wischen mit der Handfläche = weiter">Kamera: Handfläche</button>' +
+      '<button type="button" data-cam="zurueck" title="Kamera: Wischen mit dem Handrücken = zurück">Kamera: Handrücken</button>' +
     '</div>' +
     '<div class="row"><button type="button" id="hf-leap">Leap Motion verbinden</button></div>' +
     '<div class="status" id="hf-leap-status" role="status"></div></details>' +
@@ -238,6 +241,7 @@ function buildUI() {
     }
     else if (b.hasAttribute('data-swipe')) simulateSwipe(b.getAttribute('data-swipe'));
     else if (b.hasAttribute('data-tap')) handleGesture({ type: 'screenTap' });
+    else if (b.hasAttribute('data-cam')) applyCameraGesture(b.getAttribute('data-cam'));
     else if (b.hasAttribute('data-say')) simulateSpeech(b.getAttribute('data-say'));
   });
 
@@ -293,8 +297,18 @@ function buildUI() {
   function applyCameraGesture(dir) {
     if (dir === 'tippen') { toggleRecipeTimer(); return; }
     startCoolDown();
+    if (dir === 'weiter' || dir === 'zurueck') {
+      // Kamera: Handfläche = weiter, Handrücken = zurück (Wischrichtung egal)
+      var forward = dir === 'weiter';
+      var edge = stepEdgeMessage(forward);
+      if (edge) { hfToast(edge); return; }
+      if (forward) ws.goNext(); else ws.goPrev();
+      hfToast(forward ? 'Handfläche → nächster Schritt' : 'Handrücken → vorheriger Schritt');
+      return;
+    }
     simulateSwipe(dir);
   }
+  Cam.onNotice = hfToast;
   function onCamGesture(dir) {
     if (!cooldown || dir === 'tippen') applyCameraGesture(dir);
   }
