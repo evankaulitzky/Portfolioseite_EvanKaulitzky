@@ -17,12 +17,15 @@
     'Hey, der Kaffee ist fertig!',
     'Kannst du mir bitte das Salz geben?',
     'Es hat gerade jemand an der Tür geklingelt.',
+    'Regnet es draußen?',
+    'Ich gehe kurz einkaufen.',
+    'Hast du das auch gehört?',
   ];
   const defaults = {
     vibration: true, flash: true, saveHistory: true, light: false,
-    sensitivity: 100, alertColor: colors[0].value, alertDuration: 2000,
+    sensitivity: 30, alertColor: colors[0].value, alertDuration: 2000,
   };
-  const pageIds = ['uebersicht', 'verlauf', 'einstellungen'];
+  const pageIds = ['uebersicht', 'verlauf', 'einstellungen', 'ueber-die-app'];
   const nav = [...document.querySelectorAll('nav a')];
   const settingsInputs = [...document.querySelectorAll('[data-setting]')];
   const number = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -56,6 +59,7 @@
   let tickId = null;
   let autoId = null;
   let alertId = null;
+  let visualId = null;
   let bannerId = null;
   let example = null;
   let phraseIndex = 0;
@@ -64,7 +68,10 @@
   let quietCount = 0;
   let alarmActive = false;
   let lastLevel = 0;
-  let lastConversation = '';
+  const transcriptHint = $('transcript').textContent;
+  let lastConversation = null;
+  let recentConversations = [];
+  let disconnectSpeech = null;
   let micVersion = 0;
   let micPhase = 'off';
   let micStream = null;
@@ -113,20 +120,24 @@
   function renderService() {
     const listening = tickId !== null;
     $('service-state').dataset.active = String(listening);
-    $('service-label').textContent = listening ? 'Erkennung läuft' : 'Erkennung pausiert';
-    $('toggle-listening').textContent = listening ? 'Erkennung stoppen' : 'Erkennung starten';
-    $('toggle-listening').disabled = !listening && micPhase === 'pending';
-    $('source-label').textContent = micPhase === 'active' ? 'Live-Mikrofon' : 'Simulation';
-    $('mic-state').textContent = { off: 'Aus', pending: 'Wartet auf Freigabe', active: 'Aktiv' }[micPhase];
+    $('service-label').textContent = listening ? 'Erkennung läuft'
+      : micPhase === 'off' ? 'Erkennung pausiert' : 'Erkennung startet …';
+    $('toggle-listening').hidden = !listening || micPhase !== 'off';
+    $('source-label').textContent = micPhase === 'off' ? 'Simulation' : 'Live-Mikrofon';
+    $('mic-state').textContent = {
+      off: 'Aus', loading: 'Lädt …', pending: 'Wartet auf Freigabe', active: 'Aktiv',
+    }[micPhase];
     $('toggle-mic').textContent = {
-      off: 'Mikrofon verwenden', pending: 'Anfrage abbrechen', active: 'Mikrofon ausschalten',
+      off: 'Live-Text starten', loading: 'Start abbrechen', pending: 'Anfrage abbrechen', active: 'Mikrofon ausschalten',
     }[micPhase];
     $('auto-demo').disabled = micPhase !== 'off';
-    $('transcript-type').textContent = example?.type === 'speech' ? 'Simulierte Live-Transkription' : 'Beispieltext';
   }
 
   function renderSettings() {
     for (const input of settingsInputs) input.checked = Boolean(settings[input.dataset.setting]);
+    $('save-transcripts').disabled = !settings.saveHistory;
+    if (!settings.saveHistory) $('save-transcripts').checked = false;
+    $('save-label').textContent = settings.saveHistory ? 'Live-Text im Verlauf speichern' : 'Verlauf in den Einstellungen deaktiviert';
     for (const input of colorInputs) input.checked = input.value === settings.alertColor;
     $('duration-slider').value = settings.alertDuration;
     $('duration-value').textContent = number.format(settings.alertDuration / 1000) + ' s';
@@ -148,7 +159,8 @@
       const title = document.createElement('strong');
       const time = document.createElement('time');
       const transcript = document.createElement('p');
-      title.textContent = event.eventType === 'CONVERSATION' ? 'Beispielgespräch' : 'Lautes Geräusch';
+      title.textContent = event.eventType === 'CONVERSATION'
+        ? (event.live ? 'Live-Gespräch' : 'Beispielgespräch') : 'Lautes Geräusch';
       const date = new Date(event.timestamp);
       if (Number.isFinite(date.getTime())) {
         time.dateTime = date.toISOString();
@@ -160,18 +172,55 @@
     }));
   }
 
-  function record(eventType, transcript) {
+  function record(eventType, transcript, live = false) {
     if (!settings.saveHistory) return;
-    events.unshift({ id: nextId++, timestamp: Date.now(), transcript, eventType, confidence: 1 });
+    events.unshift({ id: nextId++, timestamp: Date.now(), transcript, eventType, live });
     save(eventsKey, events);
     if (!$('verlauf').hidden) renderHistory();
   }
 
-  function setTranscript(text, final) {
-    $('transcript').textContent = text || 'Starte ein Beispielgespräch, um die Transkription zu sehen.';
-    $('transcript').classList.toggle('has-text', Boolean(text));
-    $('transcript-type').textContent = final || !text ? 'Beispieltext' : 'Simulierte Live-Transkription';
-    if (final && text) $('speech-status').textContent = 'Beispielgespräch erkannt: ' + text;
+  function showTranscript(conversation, hint = transcriptHint) {
+    const feed = $('transcript-feed');
+    if (conversation) {
+      feed.href = '#verlauf';
+      feed.title = 'Verlauf öffnen';
+    } else {
+      feed.removeAttribute('href');
+      feed.removeAttribute('title');
+    }
+
+    // Keep repeated sentences, but don't repeat the current result above itself.
+    const previous = conversation ? recentConversations
+      .filter(item => item !== conversation && item.live === conversation.live)
+      .slice(0, 4).reverse() : [];
+    $('previous-transcripts').replaceChildren(...previous.map(item => {
+      const line = document.createElement('span');
+      line.textContent = item.text;
+      return line;
+    }));
+    $('transcript').textContent = conversation?.text || hint;
+    $('transcript').classList.toggle('has-text', Boolean(conversation));
+    $('transcript-type').textContent = conversation?.label || '';
+  }
+
+  function conversationResult(text, final, live) {
+    if (!text) return;
+    if (live) text = text[0].toLocaleUpperCase('de-DE') + text.slice(1);
+    const label = live ? (final ? 'Live-Gespräch' : 'Vorläufig') : 'Beispielgespräch';
+    const conversation = { text, label, live };
+    if (final) {
+      recentConversations.unshift(conversation);
+      recentConversations.length = Math.min(recentConversations.length, 5);
+    }
+    showTranscript(conversation);
+    if (live || final) lastConversation = conversation;
+    if (!final) {
+      if (live) showVisualAlert();
+      return;
+    }
+    $('speech-status').textContent = label + ': ' + text;
+    if (!live || $('save-transcripts').checked) record('CONVERSATION', text, live);
+    notify('CONVERSATION');
   }
 
   function threshold() {
@@ -199,7 +248,20 @@
     $('flash-state').textContent = !settings.flash ? 'Aus' : flashing ? 'Simuliert aktiv' : 'Simulation';
   }
 
-  function clearAlert() {
+  function showVisualAlert() {
+    clearTimeout(visualId);
+    $('signal-card').classList.add('has-alert');
+    visualId = setTimeout(clearVisualAlert, settings.alertDuration);
+    renderFeedback();
+  }
+
+  function clearVisualAlert() {
+    clearTimeout(visualId);
+    $('signal-card').classList.remove('has-alert');
+    renderFeedback();
+  }
+
+  function clearDeviceAlert() {
     clearTimeout(alertId);
     alertId = null;
     if (hardwareVibration) {
@@ -208,20 +270,19 @@
     vibrating = false;
     hardwareVibration = false;
     flashing = false;
-    $('signal-card').classList.remove('has-alert');
     renderFeedback();
   }
 
   function notify(eventType) {
-    clearAlert();
-    $('signal-card').classList.add('has-alert');
+    clearDeviceAlert();
+    showVisualAlert();
     vibrating = settings.vibration;
     flashing = settings.flash;
     if (vibrating && typeof navigator.vibrate === 'function') {
       try { hardwareVibration = navigator.vibrate(eventType === 'LOUD_SOUND' ? [150, 80, 150, 80, 150] : 200); }
       catch { /* The dashboard still shows the configured vibration. */ }
     }
-    alertId = setTimeout(clearAlert, settings.alertDuration);
+    alertId = setTimeout(clearDeviceAlert, settings.alertDuration);
     renderFeedback();
   }
 
@@ -238,7 +299,8 @@
     alarmActive = false;
     wave.fill(0);
     hideBanner();
-    clearAlert();
+    clearVisualAlert();
+    clearDeviceAlert();
     renderMeter(0);
   }
 
@@ -278,13 +340,8 @@
       const wordCount = Math.floor(frame / 4) + 1;
       const complete = wordCount === example.words.length;
       const transcript = example.words.slice(0, wordCount).join(' ');
-      setTranscript(transcript, complete);
-      if (complete) {
-        lastConversation = transcript;
-        record('CONVERSATION', transcript);
-        notify('CONVERSATION');
-        example = null;
-      }
+      conversationResult(transcript, complete, false);
+      if (complete) example = null;
     }
     return 2 + (frame % 5) * 0.54;
   }
@@ -317,24 +374,31 @@
 
   function startListening() {
     if (tickId !== null) return;
+    // Session context works without storing speech. Never mix examples and microphone input.
+    const live = micPhase === 'active';
+    recentConversations = settings.saveHistory && (!live || $('save-transcripts').checked)
+      ? events.filter(event => event.eventType === 'CONVERSATION' && Boolean(event.live) === live)
+        .slice(0, 4).map(event => ({ text: event.transcript, live }))
+      : [];
     tickId = setInterval(tick, frameMs);
     scheduleAuto();
     renderService();
   }
 
-  function stopListening() {
+  function stopListening(message = '') {
     clearInterval(tickId);
     tickId = null;
     example = null;
-    stopMic();
+    $('auto-demo').checked = false;
+    stopMic(message);
     clearSignal();
-    setTranscript(lastConversation, false);
+    showTranscript(lastConversation);
     renderService();
   }
 
   function startExample(type) {
-    if (micPhase !== 'off') stopMic();
-    if (example?.type === 'speech') setTranscript(lastConversation, false);
+    if (micPhase !== 'off') stopListening();
+    if (example?.type === 'speech') showTranscript(lastConversation);
     startListening();
     aboveCount = 0;
     quietCount = 0;
@@ -356,35 +420,49 @@
     stream?.getTracks().forEach(track => track.stop());
   }
 
-  function stopMic(message = '') {
-    const wasActive = micPhase !== 'off';
+  function stopMic(message) {
     micVersion += 1;
     micPhase = 'off';
+    disconnectSpeech?.();
+    disconnectSpeech = null;
     stopTracks(micStream);
     micStream = null;
     analyser = null;
     audioSamples = null;
     if (audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {});
     audioContext = null;
-    if (wasActive) clearSignal();
     micStatus(message);
     scheduleAuto();
-    renderService();
   }
 
   async function startMic() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices?.getUserMedia || !Audio) {
-      micStatus('Dieser Browser bietet hier keinen Mikrofonzugriff. Die Beispiele bleiben verfügbar.');
+      micStatus('Für das Mikrofon brauchst du HTTPS oder localhost und einen aktuellen Browser.');
       return;
     }
-    example = null;
-    setTranscript(lastConversation, false);
-    clearSignal();
-    const request = ++micVersion;
+    stopListening();
+    const request = micVersion;
+    $('conversation-panel').scrollIntoView({ block: 'nearest' });
+    micPhase = 'loading';
+    showTranscript(null, 'Deutsches Sprachmodell wird geladen …');
+    micStatus('Das erste Laden kann einige Sekunden dauern.');
+    renderService();
+
+    // Load the local decoder before opening the microphone so the first words are captured.
+    let speech;
+    let model;
+    try {
+      if (location.protocol !== 'file:' && window.AudioWorkletNode) {
+        speech = await import('./speech.js');
+        if (request !== micVersion) return;
+        model = await speech.loadModel();
+      }
+    } catch { /* The level meter can also run on its own. */ }
+    if (request !== micVersion) return;
     micPhase = 'pending';
+    showTranscript(null, 'Bitte gib das Mikrofon im Browser frei.');
     micStatus('Warte auf die Mikrofonfreigabe im Browser.');
-    scheduleAuto();
     renderService();
 
     try {
@@ -397,35 +475,54 @@
       const [track] = stream.getAudioTracks();
       if (!track || track.readyState === 'ended') throw new Error('No live audio track');
       track.addEventListener('ended', () => {
-        if (request === micVersion) stopMic('Das Mikrofon wurde getrennt. Die Beispiele bleiben verfügbar.');
+        if (request === micVersion) stopListening('Das Mikrofon wurde getrennt. Die Beispiele bleiben verfügbar.');
       }, { once: true });
       audioContext = new Audio();
       analyser = audioContext.createAnalyser();
       analyser.fftSize = 1024;
       audioSamples = new Float32Array(analyser.fftSize);
-      audioContext.createMediaStreamSource(stream).connect(analyser);
+      const source = audioContext.createMediaStreamSource(stream);
+      source.connect(analyser);
       await audioContext.resume();
       if (request !== micVersion) return;
       micPhase = 'active';
-      micStatus('Aktiv. Der Audiopegel wird in diesem Tab verarbeitet.');
       startListening();
-      renderService();
+
+      function speechUnavailable() {
+        if (request !== micVersion) return;
+        disconnectSpeech?.();
+        disconnectSpeech = null;
+        showTranscript(null, 'Live-Text nicht verfügbar. Nur die Pegelmessung ist aktiv.');
+        micStatus(location.protocol === 'file:'
+          ? 'Für Live-Text öffne „Projektgalerie starten.cmd“ oder einen lokalen Webserver.'
+          : 'Spracherkennung nicht verfügbar. Prüfe, ob die Galerie vollständig entpackt ist und dein Browser lokalen Speicher erlaubt.');
+      }
+
+      if (!model) return speechUnavailable();
+      try {
+        const disconnect = await speech.connectSpeech(source, model, (text, final) => {
+          if (request === micVersion) conversationResult(text, final, true);
+        }, speechUnavailable);
+        if (request !== micVersion) return disconnect();
+        disconnectSpeech = disconnect;
+        showTranscript(null, 'Sprich jetzt. Deine Worte erscheinen hier.');
+        micStatus('Live-Text aktiv. Eine Sprechpause schließt den Satz ab.');
+      } catch {
+        speechUnavailable();
+      }
     } catch (error) {
       if (request !== micVersion) return;
       const message = error?.name === 'NotAllowedError'
         ? 'Der Zugriff wurde verweigert. Die Beispiele funktionieren ohne Mikrofon.'
         : 'Das Mikrofon konnte nicht geöffnet werden. Die Beispiele bleiben verfügbar.';
-      stopMic(message);
+      stopListening(message);
     }
   }
 
-  $('toggle-listening').addEventListener('click', () => {
-    if (tickId !== null || micPhase === 'pending') stopListening();
-    else startListening();
-  });
+  $('toggle-listening').addEventListener('click', () => stopListening());
   $('toggle-mic').addEventListener('click', () => {
     if (micPhase === 'off') startMic();
-    else stopMic(micPhase === 'pending' ? 'Mikrofonanfrage abgebrochen.' : 'Mikrofon ausgeschaltet.');
+    else stopListening(micPhase === 'active' ? 'Mikrofon ausgeschaltet.' : 'Start abgebrochen.');
   });
   $('sim-speech').addEventListener('click', () => startExample('speech'));
   $('sim-alarm').addEventListener('click', () => startExample('alarm'));
@@ -465,17 +562,16 @@
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'delete') return;
     events = [];
+    recentConversations = [];
+    $('previous-transcripts').replaceChildren();
     save(eventsKey, events);
     renderHistory();
   });
   window.addEventListener('hashchange', renderPage);
-  window.addEventListener('pagehide', stopListening);
+  window.addEventListener('pagehide', () => stopListening());
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden || micPhase === 'off') return;
-    const message = micPhase === 'pending'
-      ? 'Mikrofonanfrage im Hintergrund abgebrochen.'
-      : 'Mikrofon im Hintergrund ausgeschaltet.';
-    stopMic(message);
+    stopListening('Mikrofon im Hintergrund ausgeschaltet.');
   });
 
   renderPage();
