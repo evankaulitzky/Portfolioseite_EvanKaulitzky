@@ -527,6 +527,23 @@
         var source = decodeBase64(base64, enableUnicode);
         var start = source.indexOf('\n', 10) + 1;
         var body = source.substring(start) + (sourcemap ? '\/\/# sourceMappingURL=' + sourcemap : '');
+        // SurroundNotify (vosk-browser 0.0.8): the model cache is optional.
+        // On a failed read, detach any partial IDBFS tree and use the RAM directory.
+        // A failed cache write must not discard the model we just downloaded.
+        body = body
+            // Report download progress to the UI at most once per percent.
+            .replace('bytesWritten=bytesWritten+value.length;',
+                '$& if (length && Math.floor(100 * (bytesWritten - value.length) / length) !== Math.floor(100 * bytesWritten / length)) {' +
+                'self.postMessage({event:"download",percent:Math.floor(100 * bytesWritten / length)}); }')
+            // A full store can abort the transaction without firing onerror.
+            .replace('var transaction=db.transaction([IDBFS.DB_STORE_NAME],"readwrite");',
+                'try { $& } catch (e) { return callback(e); } transaction.onabort = () => done(transaction.error || new Error("IDB aborted"));')
+            .replace('this.Vosk.FS.mount(this.Vosk.IDBFS, {}, storagePath);',
+                'try { if (!self.indexedDB) return; } catch { return; } $&')
+            .replace('return this.Vosk.syncFilesystem(true);',
+                'return this.Vosk.syncFilesystem(true).catch(() => this.Vosk.FS.unmount(storagePath));')
+            .replace('return this.Vosk.syncFilesystem(false);',
+                'return this.Vosk.syncFilesystem(false).catch(() => {});');
         var blob = new Blob([body], { type: 'application/javascript' });
         return URL.createObjectURL(blob);
     }

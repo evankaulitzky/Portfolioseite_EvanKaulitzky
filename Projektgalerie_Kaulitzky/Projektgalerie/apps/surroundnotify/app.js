@@ -123,12 +123,12 @@
     $('service-label').textContent = listening ? 'Erkennung läuft'
       : micPhase === 'off' ? 'Erkennung pausiert' : 'Erkennung startet …';
     $('toggle-listening').hidden = !listening || micPhase !== 'off';
-    $('source-label').textContent = micPhase === 'off' ? 'Simulation' : 'Live-Mikrofon';
+    $('source-label').textContent = micPhase === 'off' ? (listening ? 'Simulation' : 'Mikrofon aus') : 'Live-Mikrofon';
     $('mic-state').textContent = {
-      off: 'Aus', loading: 'Lädt …', pending: 'Wartet auf Freigabe', active: 'Aktiv',
+      off: 'Aus', pending: 'Wartet auf Freigabe', active: 'Aktiv',
     }[micPhase];
     $('toggle-mic').textContent = {
-      off: 'Live-Text starten', loading: 'Start abbrechen', pending: 'Anfrage abbrechen', active: 'Mikrofon ausschalten',
+      off: 'Live-Text starten', pending: 'Anfrage abbrechen', active: 'Mikrofon ausschalten',
     }[micPhase];
     $('auto-demo').disabled = micPhase !== 'off';
   }
@@ -356,6 +356,7 @@
 
   function tick() {
     const level = micPhase === 'active' ? liveLevel() : exampleLevel();
+    if (micPhase === 'active') updateInput(level);
     wave.shift();
     wave.push(level);
     lastLevel = level;
@@ -420,276 +421,280 @@
     stream?.getTracks().forEach(track => track.stop());
   }
 
-  function stopMic(message) {
-    micVersion += 1;
-    resumeSpeech = null;
-    micPhase = 'off';
+  const browserSpeech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let micSource;
+  let micTrack;
+  let speechVersion = 0;
+  let lastSignal = 0;
+  let lastSound = 0;
+  let inputTimeout;
+
+  function stopSpeech() {
+    speechVersion++;
     disconnectSpeech?.();
     disconnectSpeech = null;
+    $('retry-local').hidden = true;
+    $('speech-options').hidden = true;
+    $('speech-options').open = false;
+  }
+
+  function stopMic(message) {
+    micVersion++;
+    clearTimeout(inputTimeout);
+    micPhase = 'off';
+    stopSpeech();
     stopTracks(micStream);
-    micStream = null;
-    analyser = null;
-    audioSamples = null;
+    micStream = micTrack = micSource = null;
+    analyser = audioSamples = null;
     if (audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {});
     audioContext = null;
+    $('input-device').hidden = true;
+    $('resume-mic').hidden = true;
+    $('input-hint').hidden = true;
+    $('source-label').dataset.signal = 'false';
     micStatus(message);
     scheduleAuto();
   }
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const fatalSpeechErrors = ['not-allowed', 'service-not-allowed', 'language-not-supported', 'audio-capture', 'network', 'bad-grammar'];
+  function updateInput(level) {
+    const now = performance.now();
+    const paused = audioContext.state !== 'running';
+    if (level > 0 && !paused && !micTrack.muted) lastSignal = now;
+    if (level > 1 && !paused && !micTrack.muted) lastSound = now;
+    const silent = now - lastSignal > 4000;
+    const sound = !paused && !micTrack.muted && now - lastSound < 650;
+    const label = paused ? 'Ton pausiert' : micTrack.muted ? 'Stumm'
+      : silent ? 'Kein Signal' : sound ? 'Ton erkannt' : 'Live-Mikrofon';
+    if ($('source-label').textContent !== label) {
+      $('source-label').textContent = label;
+      $('source-label').dataset.signal = String(sound);
+    }
+    $('resume-mic').hidden = !paused;
+    const hint = paused ? 'Der Browser hat die Audioeingabe angehalten. Tippe auf „Ton aktivieren“.'
+      : micTrack.muted ? 'Dein Gerät hat das Mikrofon stummgeschaltet. Prüfe, ob eine andere App es verwendet.'
+      : silent ? 'Kein Ton angekommen. Sprich näher am Mikrofon oder prüfe das gewählte Eingabegerät.'
+      : '';
+    if ($('input-hint').textContent !== hint) $('input-hint').textContent = hint;
+    $('input-hint').hidden = !hint;
+  }
 
-  function speechHint(hint, message) {
-    showTranscript(null, hint);
+  function resumeAudio() {
+    // Do not await resume(): WebKit may keep its promise pending until another tap.
+    if (audioContext && audioContext.state !== 'running') audioContext.resume().catch(() => {});
+  }
+
+  async function listInputs(request) {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      if (request !== micVersion) return;
+      const inputs = devices.filter(d => d.kind === 'audioinput' && d.deviceId);
+      const current = micTrack.getSettings?.().deviceId;
+      $('mic-device').replaceChildren(...inputs.map((d, i) =>
+        new Option(d.label || 'Mikrofon ' + (i + 1), d.deviceId, false, d.deviceId === current)));
+      $('input-device').hidden = inputs.length < 2;
+    } catch { /* The default microphone works without a device list. */ }
+  }
+
+  function speechUnavailable(message) {
+    stopSpeech();
+    $('retry-local').hidden = location.protocol === 'file:';
+    $('speech-options').hidden = !browserSpeech;
+    showTranscript(lastConversation, 'Live-Text nicht verfügbar. Nur die Pegelmessung ist aktiv.');
     micStatus(message);
   }
 
-  function speechUnavailable(request) {
-    if (request !== micVersion) return;
-    disconnectSpeech?.();
-    disconnectSpeech = null;
-    speechHint('Live-Text nicht verfügbar. Die Geräuscherkennung ist aktiv.', location.protocol === 'file:'
-      ? 'Für Live-Text öffne „Projektgalerie starten.cmd“ oder einen lokalen Webserver.'
-      : 'Spracherkennung nicht verfügbar. Prüfe die Mikrofon- und Spracherkennungsrechte deines Browsers.');
-  }
-
-  // Like the Android app's SpeechRecognizer: use the device's speech service when the browser has one.
-  // It must start inside the tap, because Safari only grants microphone access to user actions.
-  function startDeviceSpeech(request, onFatal) {
-    let recognition = null;
-    let stopped = false;
-    let heard = false;
-    let pending = '';
-    let pauseId = null;
-    let restartId = null;
-    let failures = [];
-
-    const emit = (text, final) => {
-      if (request === micVersion) conversationResult(text, final, true);
+  async function localText() {
+    stopSpeech();
+    const version = speechVersion;
+    $('speech-options').hidden = !browserSpeech;
+    showTranscript(null, 'Sprachmodell lädt … Der Geräuschpegel ist schon aktiv.');
+    micStatus('Während des Ladens bleiben bis zu 15 Sekunden Ton im Arbeitsspeicher. Danach erscheint dein Text.');
+    const fail = () => {
+      if (version !== speechVersion) return;
+      speechUnavailable(location.protocol === 'file:'
+        ? 'Öffne die App über HTTPS oder „Projektgalerie starten.cmd“.'
+        : 'Das Sprachmodell konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut.');
     };
-
-    function finishPending(current) {
-      clearTimeout(pauseId);
-      pauseId = null;
-      if (pending) emit(pending, true);
-      pending = '';
-      // Some browsers (iOS Safari) never mark results as final. Start a fresh session after a pause.
-      current.retired = true;
-      try { current.abort(); } catch { /* Already ended. */ }
-    }
-
-    function restart() {
-      clearTimeout(restartId);
-      if (stopped || request !== micVersion) return;
-      const now = Date.now();
-      failures = failures.filter(time => now - time < 10000);
-      if (failures.length >= 6) return fail('restart-loop');
-      restartId = setTimeout(start, 250);
-    }
-
-    function fail(error) {
-      stopped = true;
-      clearTimeout(pauseId);
-      clearTimeout(restartId);
-      if (pending) emit(pending, true);
-      pending = '';
-      onFatal(error, heard);
-    }
-
-    function start() {
-      if (stopped || request !== micVersion) return;
-      const current = new SpeechRecognition();
-      recognition = current;
-      current.lang = 'de-DE';
-      current.continuous = true;
-      current.interimResults = true;
-      current.maxAlternatives = 1;
-      current.onresult = event => {
-        if (current.retired || current !== recognition) return;
-        let interim = '';
-        for (let index = event.resultIndex; index < event.results.length; index += 1) {
-          const result = event.results[index];
-          const text = result[0]?.transcript.trim();
-          if (!text) continue;
-          heard = true;
-          failures = [];
-          if (result.isFinal) {
-            clearTimeout(pauseId);
-            pending = '';
-            emit(text, true);
-          } else {
-            interim += (interim ? ' ' : '') + text;
-          }
-        }
-        if (!interim) return;
-        pending = interim;
-        emit(interim, false);
-        clearTimeout(pauseId);
-        pauseId = setTimeout(() => finishPending(current), 1800);
-      };
-      current.onerror = event => {
-        if (current !== recognition) return;
-        if (fatalSpeechErrors.includes(event.error)) fail(event.error);
-        else if (event.error !== 'aborted' && event.error !== 'no-speech') failures.push(Date.now());
-      };
-      current.onend = () => {
-        if (current !== recognition) return;
-        if (!current.retired) failures.push(Date.now());
-        restart();
-      };
-      try {
-        current.start();
-      } catch {
-        failures.push(Date.now());
-        restart();
-      }
-    }
-
-    start();
-    return {
-      get heard() { return heard; },
-      resume() {
-        if (request !== micVersion) return;
-        stopped = false;
-        failures = [];
-        start();
-      },
-      stop() {
-        stopped = true;
-        clearTimeout(pauseId);
-        clearTimeout(restartId);
-        if (recognition) {
-          recognition.retired = true;
-          try { recognition.abort(); } catch { /* Already ended. */ }
-        }
-      },
-    };
-  }
-
-  // Fallback without a speech service (e.g. Firefox): the German Vosk model runs locally in the browser.
-  async function startLocalSpeech(request, source) {
-    if (location.protocol === 'file:' || !window.AudioWorkletNode || !source) return speechUnavailable(request);
-    speechHint('Geräuscherkennung aktiv. Das lokale Sprachmodell lädt …',
-      'Das Sprachmodell (ca. 45 MB) wird einmalig geladen. Laute Geräusche werden schon jetzt erkannt.');
     try {
-      const speech = await import('./speech.js');
-      if (request !== micVersion) return;
-      const model = await speech.loadModel();
-      if (request !== micVersion) return;
-      const disconnect = await speech.connectSpeech(source, model, (text, final) => {
-        if (request === micVersion) conversationResult(text, final, true);
-      }, () => speechUnavailable(request));
-      if (request !== micVersion) return disconnect();
-      disconnectSpeech = disconnect;
-      speechHint('Sprich jetzt. Deine Worte erscheinen hier.', 'Live-Text aktiv (lokal im Browser). Eine Sprechpause schließt den Satz ab.');
-    } catch {
-      speechUnavailable(request);
-    }
+      const speech = await import('./speech.js?v=mic3');
+      if (version !== speechVersion) return;
+      disconnectSpeech = speech.connectSpeech(micSource, (text, final) => {
+        if (version === speechVersion) conversationResult(text, final, true);
+      }, () => {
+        if (version !== speechVersion) return;
+        showTranscript(null, 'Sprich jetzt. Deine Worte erscheinen hier.');
+        micStatus('Live-Text aktiv. Eine Sprechpause schließt den Satz ab.');
+      }, fail, percent => {
+        if (version !== speechVersion) return;
+        $('transcript').textContent = percent >= 100 ? 'Spracherkennung startet …'
+          : 'Sprachmodell lädt · ' + percent + ' %';
+      });
+    } catch { fail(); }
   }
 
-  let resumeSpeech = null;
+  // This optional speech service may send audio to the browser provider. Start it
+  // only on a direct click after displaying that notice, never as an automatic retry.
+  function useBrowserSpeech() {
+    if (micPhase !== 'active' || !browserSpeech) return;
+    stopSpeech();
+    const version = speechVersion;
+    let current;
+    let pause;
+    let restart;
+    let pending = '';
+    let retries = 0;
 
-  function startMic() {
+    function finish() {
+      clearTimeout(pause);
+      if (pending) conversationResult(pending, true, true);
+      pending = '';
+    }
+
+    function fail(message) {
+      if (version !== speechVersion) return;
+      finish();
+      speechUnavailable(message);
+      $('speech-options').open = true;
+    }
+
+    function listen() {
+      if (version !== speechVersion) return;
+      try {
+        const recognizer = new browserSpeech();
+        current = recognizer;
+        recognizer.lang = 'de-DE';
+        recognizer.continuous = true;
+        recognizer.interimResults = true;
+        recognizer.onstart = () => {
+          if (version !== speechVersion || current !== recognizer) return;
+          micStatus('Browser-Erkennung aktiv. Dein Browser kann Ton an seinen Anbieter senden.');
+          if (!lastConversation) showTranscript(null, 'Sprich jetzt. Deine Worte erscheinen hier.');
+        };
+        recognizer.onresult = event => {
+          if (version !== speechVersion || current !== recognizer) return;
+          clearTimeout(pause);
+          pending = '';
+          retries = 0;
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const result = event.results[i];
+            const text = result[0].transcript.trim();
+            if (result.isFinal) conversationResult(text, true, true);
+            else pending = (pending + ' ' + text).trim();
+          }
+          if (!pending) return;
+          conversationResult(pending, false, true);
+          // iOS can keep returning interim text indefinitely. Finalize it once
+          // after a pause and retire this recognizer before the next sentence.
+          pause = setTimeout(() => {
+            finish();
+            recognizer.onresult = null;
+            recognizer.abort();
+          }, 1800);
+        };
+        recognizer.onerror = event => {
+          if (current !== recognizer || ['aborted', 'no-speech'].includes(event.error)) return;
+          fail('Browser-Erkennung nicht verfügbar. Probiere die lokale Erkennung.');
+        };
+        recognizer.onend = () => {
+          if (version !== speechVersion || current !== recognizer) return;
+          current = null;
+          finish();
+          if (++retries > 3) return fail('Browser-Erkennung pausiert. Tippe erneut auf „Browser-Erkennung starten“.');
+          restart = setTimeout(listen, 300);
+        };
+        recognizer.start();
+      } catch { fail('Browser-Erkennung konnte nicht starten. Probiere die lokale Erkennung.'); }
+    }
+    disconnectSpeech = () => {
+      clearTimeout(pause);
+      clearTimeout(restart);
+      if (current) {
+        current.onend = current.onerror = current.onstart = current.onresult = null;
+        try { current.abort(); } catch { /* Already stopped. */ }
+      }
+    };
+    $('retry-local').hidden = false;
+    showTranscript(lastConversation, 'Browser-Erkennung startet …');
+    micStatus('Gib die Spracherkennung im Browser frei.');
+    listen();
+  }
+
+  async function startMic(deviceId) {
     const Audio = window.AudioContext || window.webkitAudioContext;
+    stopListening();
     if (!navigator.mediaDevices?.getUserMedia || !Audio) {
-      micStatus('Für das Mikrofon brauchst du HTTPS oder localhost und einen aktuellen Browser.');
+      micStatus('Öffne die App über HTTPS in Safari, Chrome oder Edge und erlaube den Mikrofonzugriff.');
       return;
     }
-    stopListening();
     const request = micVersion;
-    $('conversation-panel').scrollIntoView({ block: 'nearest' });
     micPhase = 'pending';
-    resumeSpeech = null;
+    lastConversation = null;
     showTranscript(null, 'Bitte gib das Mikrofon im Browser frei.');
     micStatus('Warte auf die Mikrofonfreigabe im Browser.');
     renderService();
-
-    // Everything that needs the tap happens right here, before the first await (required on iPhone).
     try {
+      // Both calls must run on the original tap, before any import, fetch or await.
       audioContext = new Audio();
-      audioContext.resume().catch(() => {});
-    } catch {
-      audioContext = null;
-    }
-    // Raw input: noise suppression and auto gain would hide alarms, doorbells and other loud sounds.
-    const streamPromise = navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
-
-    let sourceReady;
-    const sourcePromise = new Promise(resolve => { sourceReady = resolve; });
-    let deviceSpeech = null;
-    let deviceFailed = false;
-    let retriedCapture = false;
-    if (SpeechRecognition) {
-      try {
-        deviceSpeech = startDeviceSpeech(request, (error, heard) => {
-          if (request !== micVersion) return;
-          if (!heard && error === 'audio-capture' && !retriedCapture) {
-            // Some phones hand the microphone to one user at a time: retry once it is open.
-            retriedCapture = true;
-            sourcePromise.then(() => deviceSpeech.resume());
-            return;
-          }
-          if (heard && error !== 'restart-loop') {
-            // The speech service may require a new tap after a longer session (Safari).
-            resumeSpeech = () => {
-              resumeSpeech = null;
-              deviceSpeech.resume();
-              speechHint('Sprich jetzt. Deine Worte erscheinen hier.', 'Live-Text aktiv. Eine Sprechpause schließt den Satz ab.');
-            };
-            speechHint('Live-Text pausiert. Tippe hier, um fortzufahren.', 'Tippe auf den Gesprächsbereich, um den Live-Text fortzusetzen.');
-            return;
-          }
-          deviceFailed = true;
-          disconnectSpeech = null;
-          sourcePromise.then(source => startLocalSpeech(request, source));
-        });
-        disconnectSpeech = () => deviceSpeech.stop();
-      } catch {
-        deviceSpeech = null;
+      resumeAudio();
+      const audio = { noiseSuppression: false, echoCancellation: false, autoGainControl: false };
+      if (deviceId) audio.deviceId = { exact: deviceId };
+      const opening = navigator.mediaDevices.getUserMedia({ audio }).catch(error => {
+        if (request !== micVersion || deviceId || !['OverconstrainedError', 'TypeError'].includes(error.name)) throw error;
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      });
+      inputTimeout = setTimeout(() => {
+        if (request === micVersion && micPhase === 'pending') {
+          micStatus('Keine Freigabe erhalten. Öffne die Website-Einstellungen und erlaube das Mikrofon. Probiere die App in einem eigenen Tab.');
+        }
+      }, 10000);
+      const stream = await opening;
+      if (request !== micVersion) {
+        stopTracks(stream);
+        return;
       }
-    }
-
-    streamPromise.then(async stream => {
-      if (request !== micVersion) return stopTracks(stream);
+      clearTimeout(inputTimeout);
       micStream = stream;
-      const [track] = stream.getAudioTracks();
-      if (!track || track.readyState === 'ended') throw new Error('No live audio track');
-      track.addEventListener('ended', () => {
-        if (request === micVersion) stopListening('Das Mikrofon wurde getrennt. Die Beispiele bleiben verfügbar.');
+      [micTrack] = stream.getAudioTracks();
+      if (!micTrack || micTrack.readyState === 'ended') throw new Error('No live audio track');
+      micTrack.addEventListener('ended', () => {
+        if (request === micVersion) stopListening('Das Mikrofon wurde getrennt. Bitte starte die Erkennung erneut.');
       }, { once: true });
-      if (!audioContext || audioContext.state === 'closed') audioContext = new Audio();
+      micSource = audioContext.createMediaStreamSource(stream);
       analyser = audioContext.createAnalyser();
-      analyser.fftSize = 1024;
+      analyser.fftSize = 4096;
       audioSamples = new Float32Array(analyser.fftSize);
-      const source = audioContext.createMediaStreamSource(stream);
-      source.connect(analyser);
-      // Don't wait forever: a suspended context must not block the start.
-      await Promise.race([audioContext.resume().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500))]);
-      if (request !== micVersion) return;
+      const silent = audioContext.createGain();
+      silent.gain.value = 0;
+      micSource.connect(analyser);
+      analyser.connect(silent);
+      silent.connect(audioContext.destination);
+      resumeAudio();
+      lastSignal = performance.now();
+      lastSound = -Infinity;
       micPhase = 'active';
       startListening();
-      sourceReady(source);
-      if (audioContext.state !== 'running') {
-        micStatus('Tippe einmal auf die Seite, damit der Browser den Ton freigibt.');
-        const unlock = () => audioContext?.resume().then(() => {
-          if (request === micVersion && !deviceSpeech) micStatus('');
-        }).catch(() => {});
-        document.addEventListener('pointerdown', unlock, { once: true });
-      }
-      if (!deviceSpeech) startLocalSpeech(request, source);
-      else if (!deviceFailed && !deviceSpeech.heard && !resumeSpeech) {
-        speechHint('Sprich jetzt. Deine Worte erscheinen hier.', 'Live-Text aktiv. Eine Sprechpause schließt den Satz ab.');
-      }
-    }).catch(error => {
+      updateInput(0);
+      listInputs(request);
+      localText();
+      document.querySelector('.dashboard-grid').scrollIntoView({ block: 'start' });
+    } catch (error) {
       if (request !== micVersion) return;
       const message = error?.name === 'NotAllowedError'
-        ? 'Der Zugriff wurde verweigert. Erlaube das Mikrofon in den Browser-Einstellungen. Die Beispiele funktionieren ohne Mikrofon.'
-        : 'Das Mikrofon konnte nicht geöffnet werden. Die Beispiele bleiben verfügbar.';
+        ? 'Mikrofonzugriff verweigert. Öffne im Browser die Website-Einstellungen, erlaube „Mikrofon“ und starte erneut.'
+        : error?.name === 'NotFoundError' ? 'Kein Mikrofon gefunden. Schließe ein Mikrofon an und starte erneut.'
+        : 'Das Mikrofon konnte nicht geöffnet werden. Prüfe das Eingabegerät und schließe andere Aufnahme-Apps.';
       stopListening(message);
-    });
+    }
   }
+
+  if (window.top !== window) {
+    $('open-direct').href = location.href;
+    $('open-direct').hidden = false;
+  }
+  $('resume-mic').addEventListener('click', resumeAudio);
+  $('retry-local').addEventListener('click', localText);
+  $('use-browser').addEventListener('click', useBrowserSpeech);
+  $('mic-device').addEventListener('change', event => startMic(event.target.value));
 
   $('toggle-listening').addEventListener('click', () => stopListening());
   $('toggle-mic').addEventListener('click', () => {
@@ -703,11 +708,6 @@
     scheduleAuto();
   });
   $('dismiss-alarm').addEventListener('click', hideBanner);
-  $('conversation-panel').addEventListener('click', event => {
-    if (!resumeSpeech) return;
-    event.preventDefault();
-    resumeSpeech();
-  });
   for (const input of settingsInputs) {
     input.addEventListener('change', () => {
       settings[input.dataset.setting] = input.checked;

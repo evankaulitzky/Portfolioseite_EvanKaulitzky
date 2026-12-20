@@ -35,7 +35,7 @@ window.EXHIBITS = [
     "repo": "https://github.com/evankaulitzky/tutor-finder",
     "kind": "android-port",
     "accent": "#135FC8",
-    "url": "apps/tutor-finder/index.html"
+    "url": "apps/tutor-finder/index.html?v=levels2"
   },
   {
     "title": "AIdle",
@@ -138,6 +138,6 @@ window.EXHIBITS = [
     "repo": "https://github.com/kjancen/SurroundNotify",
     "kind": "android-port",
     "accent": "#a78ae3",
-    "url": "apps/surroundnotify/index.html"
+    "url": "apps/surroundnotify/index.html?v=mic3"
   }
 ];
