@@ -23,8 +23,10 @@
       title: link.querySelector('strong').textContent,
       subtitle: link.querySelector('span').textContent,
       kind: 'document',
+      driveUrl: link.href,
     };
     link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       openExhibit(item, link);
     });
@@ -82,11 +84,13 @@
     if (isDocument) {
       const name = ex.title + ' · ' + ex.subtitle;
       document.getElementById('accessDocument').textContent = name;
+      document.getElementById('openPrivateDocument').href = ex.driveUrl;
       const subject = 'Zugriff auf Bewerbungsunterlagen – ' + ex.title;
       const body = [
         'Guten Tag Herr Kaulitzky,', '',
         'bitte geben Sie mir Lesezugriff auf folgendes Dokument:', name, '',
-        'Name: ', 'Organisation: ', 'E-Mail für die Freigabe: ', '',
+        'Name: ', 'Organisation (optional): ', 'E-Mail für die Freigabe: ', '',
+        'Dokument in Google Drive: ' + ex.driveUrl, '',
         'Vielen Dank und freundliche Grüße',
       ].join('\r\n');
       document.getElementById('requestEmail').href =
