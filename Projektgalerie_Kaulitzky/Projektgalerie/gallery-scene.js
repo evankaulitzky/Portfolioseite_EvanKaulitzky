@@ -28,29 +28,28 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x020407);
-    scene.fog = new THREE.Fog(0x020407, 34, 85);
+    scene.fog = new THREE.Fog(0x020407, 30, 110);
 
     const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 200);
     const EYE = 1.65;
 
-    /* ---------- Grundriss der Villa ----------
-       Foyer mit Dokumentenwand → Portal → Innenhof mit Bäumen, Hecke und Gebüsch,
-       links und rechts die Galerieflügel hinter Säulengängen, am Ende der Salon. */
-    const SPACING = 8;                                       // Abstand der Stände je Flügel
-    const perSide = Math.max(2, Math.ceil(EXHIBITS.length / 2));
-    const H = 6;                                             // Geschosshöhe
-    const X_OUT = 16;                                        // Außenwände der Galerieflügel
-    const X_COL = 9;                                         // Säulengang zum Innenhof
-    const FOYER_X = 8;                                       // halbe Breite des Foyers
-    const documentWallZ = 23;                                // Dokumentenwand im Foyer
-    const Z_FRONT = documentWallZ - 13;                      // Wand zwischen Foyer und Innenhof
-    const zStart = Z_FRONT - 4.5;                            // erster Stand
-    const Z_COURT = zStart - (perSide - 1) * SPACING - 4.5;  // Säulengang zum Salon
-    const Z_END = Z_COURT - 8;                               // Rückwand des Salons
-    const ROOF = 14;                                         // Traufe der Hoffassaden
-    const FACE = X_COL - .25;                                // Hoffassaden über den Säulengängen
-    const COURT = { x0: -FACE + .65, x1: FACE - .65, z0: Z_COURT + .9, z1: Z_FRONT - .9 };
 
+    /* ---------- Grundriss des Dorfes ----------
+       Torhaus mit Dokumentenwand → Tor → Dorf hinter einer Mauer. Mauern, Bäume,
+       Hecken und Büsche stehen zufällig verteilt, jedes Projekt ist eine eigene Villa,
+       in der Mitte liegt der Dorfplatz mit Brunnen. */
+    const H = 6;                                             // Raumhöhe im Torhaus
+    const FOYER_X = 8;                                       // halbe Breite des Torhauses
+    const documentWallZ = 23;                                // Dokumentenwand im Torhaus
+    const Z_FRONT = documentWallZ - 13;                      // Tor und Dorfmauer
+    const VX = 42;                                           // Dorfmauer links und rechts
+    const VZ = -72;                                          // Dorfmauer hinten
+    const PLAZA = { x: 0, z: -31, r: 10 };                   // Dorfplatz
+    const VW = 12;                                           // Villa: Breite der Front
+    const VD = 9;                                            // Villa: Tiefe
+    const EAVE = 7;                                          // Villa: Traufhöhe
+    const SX = 1;                                            // Bildschirm an der Fassade
+    const DOOR_X = -4.3;                                     // Haustür links daneben
     /* ---------- Texturen ---------- */
     function canvasTex(w, h, draw) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -148,7 +147,6 @@
     const unitPlane = new THREE.PlaneGeometry(1, 1).toNonIndexed();
     const unitSphere = new THREE.SphereGeometry(1, 10, 8).toNonIndexed();
     const thinRing = new THREE.TorusGeometry(1, .03, 6, 48).rotateX(Math.PI / 2).toNonIndexed();
-    const columnRing = new THREE.TorusGeometry(1, .09, 6, 32).rotateX(Math.PI / 2).toNonIndexed();
     const shaftGeometry = new THREE.CylinderGeometry(.92, 1, 1, 18, 1, true).translate(0, .5, 0).toNonIndexed();
     const X_AXIS = new THREE.Vector3(1, 0, 0);
     const UP = new THREE.Vector3(0, 1, 0);
@@ -231,11 +229,48 @@
     const stripMat = new THREE.MeshBasicMaterial({ color: 0x61dfff, toneMapped: false });
     const amberMat = new THREE.MeshBasicMaterial({ color: 0xffaa61 });
     const brassMat = new THREE.MeshBasicMaterial({ color: 0xa8773f, toneMapped: false });
-    const shell = [];   // Wände, Decken, Säulen, Dächer
-    const brass = [];   // Messingleisten an Bögen, Säulen und Gesimsen
+    const shell = [];   // Mauern, Villen, Dächer
+    const brass = [];   // Messingleisten
     const strips = [];  // Lichtbänder
+    const flat = -Math.PI / 2;
+    function tri(parts, a, b, c) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, .5, 1], 2));
+      geometry.computeVertexNormals();
+      parts.push({ geometry });
+    }
+    // Teile in einem eigenen Koordinatensystem bauen und dann an ihren Platz setzen.
+    function moveParts(from, to, matrix) {
+      for (const part of from) to.push({ geometry: part.geometry, matrix: part.matrix ? matrix.clone().multiply(part.matrix) : matrix });
+    }
+    function segmentDistance(x, z, c) {
+      const ex = c.bx - c.ax, ez = c.bz - c.az, length2 = ex * ex + ez * ez;
+      const t = length2 ? Math.max(0, Math.min(1, ((x - c.ax) * ex + (z - c.az) * ez) / length2)) : 0;
+      return Math.hypot(x - c.ax - ex * t, z - c.az - ez * t);
+    }
+    function segmentsCross(a, b) {
+      const side = (q, x, z) => Math.sign((q.bx - q.ax) * (z - q.az) - (q.bz - q.az) * (x - q.ax));
+      return side(b, a.ax, a.az) !== side(b, a.bx, a.bz) && side(a, b.ax, b.az) !== side(a, b.bx, b.bz);
+    }
+    function segmentGap(a, b) {
+      if (segmentsCross(a, b)) return 0;
+      return Math.min(segmentDistance(a.ax, a.az, b), segmentDistance(a.bx, a.bz, b),
+        segmentDistance(b.ax, b.az, a), segmentDistance(b.bx, b.bz, a));
+    }
 
-    /* ---------- Böden ---------- */
+    /* ---------- Minikarte: Hindernisse, die die Shooting Matrix entdecken kann ---------- */
+    const mapItems = [];
+    function chartWall(ax, az, bx, bz, r, h, kind = 'wall') {
+      const pieces = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
+      for (let k = 0; k < pieces; k++) {
+        mapItems.push({ kind, r, h, found: false,
+          ax: ax + (bx - ax) * k / pieces, az: az + (bz - az) * k / pieces,
+          bx: ax + (bx - ax) * (k + 1) / pieces, bz: az + (bz - az) * (k + 1) / pieces });
+      }
+    }
+
+    /* ---------- Torhaus ---------- */
     const marbleTex = canvasTex(512, 512, (g, w, h) => {
       const n = 4;
       const s = w / n;
@@ -263,14 +298,10 @@
     });
     marbleTex.wrapS = marbleTex.wrapT = THREE.RepeatWrapping;
     const floorParts = [];
-    const flat = -Math.PI / 2;
     plane(floorParts, FOYER_X * 2, documentWallZ - Z_FRONT, 0, 0, (documentWallZ + Z_FRONT) / 2, 0, flat);
-    for (const side of [-1, 1]) {
-      plane(floorParts, X_OUT - X_COL, Z_FRONT - Z_COURT, side * (X_OUT + X_COL) / 2, 0, (Z_FRONT + Z_COURT) / 2, 0, flat);
-    }
-    plane(floorParts, X_OUT * 2, Z_COURT - Z_END, 0, 0, (Z_COURT + Z_END) / 2, 0, flat);
     addMesh(floorParts, revealMaterial({ map: marbleTex }), { worldUv: 6 });
 
+    // Teppich im Torhaus
     // Teppich im Foyer
     const rugTex = canvasTex(256, 384, (g, w, h) => {
       g.fillStyle = '#1d0b10'; g.fillRect(0, 0, w, h);
@@ -288,54 +319,56 @@
     scene.add(rug);
     bitTargets.push(rug);
 
-    // Innenhof: Erde links der Hecke, Kies rechts davon – wie auf den Fotos.
-    const HEDGES = [[-1.8, 6.6, .75, -5.9], [1.35, -8.5, 3.4, -19.2]]
-      .filter(([ax, az, bx, bz]) => [az, bz].every(z => z > COURT.z0 && z < COURT.z1) && [ax, bx].every(x => x > COURT.x0 && x < COURT.x1));
-    const courtL = Z_FRONT - Z_COURT;
-    const groundTex = canvasTex(512, 1024, (g, w, h) => {
-      const at = (x, z) => [(x + X_COL) / (2 * X_COL) * w, (z - Z_COURT) / courtL * h];
+    /* ---------- Dorfboden und Pflaster am Platz ---------- */
+    function tileable(g, w, h, x, y, draw) {
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) draw(x + dx, y + dy);
+    }
+    const groundTex = canvasTex(512, 512, (g, w, h) => {
       const grain = random(11);
-      g.fillStyle = '#0d0f11'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 9000; i++) {
+      g.fillStyle = '#0c0e10'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++) {
+        const [x, y, r] = [grain() * w, grain() * h, 20 + grain() * 50];
+        tileable(g, w, h, x, y, (px, py) => {
+          const mud = g.createRadialGradient(px, py, 0, px, py, r);
+          mud.addColorStop(0, 'rgba(0,0,0,.42)'); mud.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = mud; g.fillRect(px - r, py - r, 2 * r, 2 * r);
+        });
+      }
+      for (let i = 0; i < 8000; i++) {
         g.fillStyle = grain() < .5 ? 'rgba(170,170,160,.06)' : 'rgba(0,0,0,.3)';
         g.fillRect(grain() * w, grain() * h, 2, 2);
       }
-      g.beginPath();
-      g.moveTo(...at(-X_COL, Z_FRONT));
-      g.lineTo(...at(-2.3, Z_FRONT));
-      for (const [ax, az, bx, bz] of HEDGES) { g.lineTo(...at(ax, az)); g.lineTo(...at(bx, bz)); }
-      g.lineTo(...at(3.9, Z_COURT));
-      g.lineTo(...at(-X_COL, Z_COURT));
-      g.closePath();
-      g.fillStyle = '#0a0705';
-      g.fill();
-      g.save(); g.clip();
-      for (let i = 0; i < 70; i++) {
-        const [x, y] = [grain() * w, grain() * h];
-        const mud = g.createRadialGradient(x, y, 0, x, y, 20 + grain() * 50);
-        mud.addColorStop(0, 'rgba(0,0,0,.45)'); mud.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = mud; g.fillRect(x - 70, y - 70, 140, 140);
+      // Herabgefallenes Laub
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = grain() < .5 ? '#1c1007' : '#140b05';
+        g.fillRect(grain() * w, grain() * h, 3 + grain() * 3, 2 + grain() * 2);
       }
-      g.restore();
-      // Herabgefallenes Buchenlaub entlang der Hecke
-      for (const [ax, az, bx, bz] of HEDGES) {
-        for (let i = 0; i < 500; i++) {
-          const t = grain();
-          const [x, y] = at(ax + (bx - ax) * t + (grain() - .5) * 2.4, az + (bz - az) * t + (grain() - .5) * 1.2);
-          g.fillStyle = grain() < .5 ? '#1c1007' : '#140b05';
-          g.fillRect(x, y, 3 + grain() * 3, 2 + grain() * 2);
+    });
+    groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+    const groundParts = [];
+    plane(groundParts, 2 * VX, Z_FRONT - VZ, 0, 0, (Z_FRONT + VZ) / 2, 0, flat);
+    addMesh(groundParts, revealMaterial({ map: groundTex }), { worldUv: 8 });
+
+    const cobbleTex = canvasTex(512, 512, (g, w, h) => {
+      const stone = random(13);
+      const n = 12;
+      const s = w / n;
+      g.fillStyle = '#050608'; g.fillRect(0, 0, w, h);
+      for (let j = 0; j < n; j++) {
+        for (let i = -1; i < n; i++) {
+          const shade = 13 + Math.floor(stone() * 9);
+          g.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
+          g.beginPath(); g.roundRect(i * s + (j % 2) * s / 2 + 3, j * s + 3, s - 6, s - 6, 7); g.fill();
         }
       }
     });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(2 * X_COL, courtL), revealMaterial({ map: groundTex }));
-    ground.rotation.x = flat;
-    ground.position.set(0, 0, (Z_FRONT + Z_COURT) / 2);
-    scene.add(ground);
-    bitTargets.push(ground);
+    cobbleTex.wrapS = cobbleTex.wrapT = THREE.RepeatWrapping;
+    addMesh([{ geometry: new THREE.CircleGeometry(PLAZA.r, 64).toNonIndexed(), matrix: place(PLAZA.x, .012, PLAZA.z, 1, 1, 1, 0, flat) }],
+      revealMaterial({ map: cobbleTex }), { worldUv: 4.5 });
 
     /* ---------- Wände, Decken, Bögen ---------- */
     // Wand mit Rundbogen-Öffnungen, als Körper extrudiert (von beiden Seiten sichtbar).
-    function openingWall(x0, x1, openings, depth = .4) {
+    function openingWall(x0, x1, openings, depth = .4, height = H) {
       const shape = new THREE.Shape();
       shape.moveTo(x0, 0);
       for (const o of openings) {
@@ -346,8 +379,8 @@
         shape.lineTo(o.cx + o.w / 2, 0);
       }
       shape.lineTo(x1, 0);
-      shape.lineTo(x1, H);
-      shape.lineTo(x0, H);
+      shape.lineTo(x1, height);
+      shape.lineTo(x0, height);
       const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 20 });
       geometry.translate(0, 0, -depth / 2);
       return geometry.index ? geometry.toNonIndexed() : geometry;
@@ -379,96 +412,27 @@
       }
       block(from, z, x1, z);
     }
-    // Portal und zwei Seitentüren vom Foyer in den Innenhof
-    wallWithArches(-X_OUT, X_OUT, Z_FRONT, [
+    // Tor mit zwei Seitentüren ins Dorf
+    wallWithArches(-FOYER_X, FOYER_X, Z_FRONT, [
       { cx: -5.4, w: 1.6, h: 3.4 },
       { cx: 0, w: 4.4, h: 5.6 },
       { cx: 5.4, w: 1.6, h: 3.4 },
     ]);
-    // Bögen von den Galerieflügeln in den Salon
-    wallWithArches(-X_OUT, -X_COL, Z_COURT, [{ cx: -(X_OUT + X_COL) / 2, w: 3.4, h: 4.7 }]);
-    wallWithArches(X_COL, X_OUT, Z_COURT, [{ cx: (X_OUT + X_COL) / 2, w: 3.4, h: 4.7 }]);
-
-    // Außenwände
-    const wingMid = (Z_FRONT + Z_END) / 2;
-    plane(shell, Z_FRONT - Z_END, H, -X_OUT, H / 2, wingMid, Math.PI / 2);
-    plane(shell, Z_FRONT - Z_END, H, X_OUT, H / 2, wingMid, -Math.PI / 2);
-    plane(shell, 2 * X_OUT, H, 0, H / 2, Z_END);
     plane(shell, documentWallZ - Z_FRONT, H, -FOYER_X, H / 2, (documentWallZ + Z_FRONT) / 2, Math.PI / 2);
     plane(shell, documentWallZ - Z_FRONT, H, FOYER_X, H / 2, (documentWallZ + Z_FRONT) / 2, -Math.PI / 2);
     plane(shell, 2 * FOYER_X, H, 0, H / 2, documentWallZ, Math.PI);
-    block(-X_OUT, Z_END, -X_OUT, Z_FRONT);
-    block(X_OUT, Z_END, X_OUT, Z_FRONT);
-    block(-X_OUT, Z_END, X_OUT, Z_END);
+    plane(shell, 2 * FOYER_X, documentWallZ - Z_FRONT, 0, H, (documentWallZ + Z_FRONT) / 2, 0, Math.PI / 2);
     block(-FOYER_X, Z_FRONT, -FOYER_X, documentWallZ);
     block(FOYER_X, Z_FRONT, FOYER_X, documentWallZ);
     block(-FOYER_X, documentWallZ, FOYER_X, documentWallZ);
+    // Satteldach: Vom Dorf aus steht der Giebel des Torhauses über dem Tor.
+    const gableTop = H + 3.6;
+    const eaveX = FOYER_X + .7;
+    quad(shell, [-eaveX, H - .25, Z_FRONT - .5], [-eaveX, H - .25, documentWallZ + .5], [0, gableTop, documentWallZ + .5], [0, gableTop, Z_FRONT - .5]);
+    quad(shell, [eaveX, H - .25, documentWallZ + .5], [eaveX, H - .25, Z_FRONT - .5], [0, gableTop, Z_FRONT - .5], [0, gableTop, documentWallZ + .5]);
+    tri(shell, [-FOYER_X, H, Z_FRONT - .2], [FOYER_X, H, Z_FRONT - .2], [0, gableTop - .35, Z_FRONT - .2]);
+    for (const side of [-1, 1]) rod(brass, v3(side * eaveX, H - .25, Z_FRONT - .53), v3(0, gableTop, Z_FRONT - .53), .08, .05);
 
-    // Decken über Foyer, Galerieflügeln und Salon – der Innenhof bleibt offen.
-    plane(shell, 2 * FOYER_X, documentWallZ - Z_FRONT, 0, H, (documentWallZ + Z_FRONT) / 2, 0, Math.PI / 2);
-    for (const side of [-1, 1]) {
-      plane(shell, X_OUT - X_COL, Z_FRONT - Z_COURT, side * (X_OUT + X_COL) / 2, H, (Z_FRONT + Z_COURT) / 2, 0, Math.PI / 2);
-    }
-    plane(shell, 2 * X_OUT, Z_COURT - Z_END, 0, H, (Z_COURT + Z_END) / 2, 0, Math.PI / 2);
-
-    /* ---------- Säulengänge um den Innenhof ---------- */
-    const columns = [];
-    for (let z = Z_FRONT - 2.5; z > Z_COURT + 1.5; z -= 4) columns.push([-X_COL, z], [X_COL, z]);
-    for (const x of [-5.4, -1.8, 1.8, 5.4]) columns.push([x, Z_COURT]);
-    for (const [x, z] of columns) {
-      box(shell, .74, .2, .74, x, .1, z);
-      box(shell, .6, .12, .6, x, .26, z);
-      shell.push({ geometry: shaftGeometry, matrix: place(x, .32, z, .25, 4.72, .25) });
-      box(shell, .6, .12, .6, x, 5.1, z);
-      box(shell, .78, .14, .78, x, 5.23, z);
-      brass.push({ geometry: columnRing, matrix: place(x, .42, z, .265, .265, .265) });
-      brass.push({ geometry: columnRing, matrix: place(x, 4.98, z, .245, .245, .245) });
-      block(x, z, x, z, .42);
-    }
-    for (const x of [-X_COL, X_COL]) {
-      box(shell, .8, H - .7, .8, x, (H - .7) / 2, Z_COURT);
-      block(x, Z_COURT, x, Z_COURT, .5);
-    }
-    // Gebälk über den Säulen
-    for (const side of [-1, 1]) {
-      box(shell, .5, .7, Z_FRONT - Z_COURT, side * X_COL, H - .35, (Z_FRONT + Z_COURT) / 2);
-      for (const edge of [-.26, .26]) {
-        rod(brass, v3(side * X_COL + edge, H - .7, Z_FRONT), v3(side * X_COL + edge, H - .7, Z_COURT), .045, .03);
-      }
-    }
-    box(shell, 2 * X_COL + .5, .7, .5, 0, H - .35, Z_COURT);
-    for (const edge of [-.26, .26]) rod(brass, v3(-X_COL, H - .7, Z_COURT + edge), v3(X_COL, H - .7, Z_COURT + edge), .045, .03);
-
-    /* ---------- Hoffassaden, Dächer, Himmel ---------- */
-    const facadeH = ROOF - H;
-    const courtFront = Z_FRONT - .2;
-    const courtBack = Z_COURT + .25;
-    plane(shell, courtFront - courtBack, facadeH, -FACE, H + facadeH / 2, (courtFront + courtBack) / 2, Math.PI / 2);
-    plane(shell, courtFront - courtBack, facadeH, FACE, H + facadeH / 2, (courtFront + courtBack) / 2, -Math.PI / 2);
-    plane(shell, 2 * FACE, facadeH, 0, H + facadeH / 2, courtFront, Math.PI);
-    plane(shell, 2 * FACE, facadeH, 0, H + facadeH / 2, courtBack);
-    const corners = [v3(-FACE, 0, courtFront), v3(FACE, 0, courtFront), v3(FACE, 0, courtBack), v3(-FACE, 0, courtBack)];
-    for (const y of [H + .03, ROOF - .05]) {
-      for (let k = 0; k < 4; k++) {
-        const a = corners[k].clone().setY(y);
-        const b = corners[(k + 1) % 4].clone().setY(y);
-        const inward = v3(-Math.sign(a.x + b.x) * .04, 0, -Math.sign(a.z + b.z - (courtFront + courtBack)) * .04);
-        rod(brass, a.add(inward), b.add(inward), y > H + 1 ? .09 : .05, .05);
-      }
-    }
-    // Satteldächer, die von unten als Silhouette gegen den Himmel stehen
-    const rise = 3.5;
-    const reach = 6;
-    quad(shell, [-FACE, ROOF, courtFront + reach], [-FACE, ROOF, courtBack - reach],
-      [-FACE - reach, ROOF + rise, courtBack - reach], [-FACE - reach, ROOF + rise, courtFront + reach]);
-    quad(shell, [FACE, ROOF, courtFront + reach], [FACE, ROOF, courtBack - reach],
-      [FACE + reach, ROOF + rise, courtBack - reach], [FACE + reach, ROOF + rise, courtFront + reach]);
-    quad(shell, [-FACE - reach, ROOF, courtFront], [FACE + reach, ROOF, courtFront],
-      [FACE + reach, ROOF + rise, courtFront + reach], [-FACE - reach, ROOF + rise, courtFront + reach]);
-    quad(shell, [-FACE - reach, ROOF, courtBack], [FACE + reach, ROOF, courtBack],
-      [FACE + reach, ROOF + rise, courtBack - reach], [-FACE - reach, ROOF + rise, courtBack - reach]);
-
-    // Fenster der oberen Stockwerke, einige davon erleuchtet
     function windowTexture(lit) {
       return canvasTex(128, 192, (g, w, h) => {
         const glass = g.createLinearGradient(0, 0, w * .3, h);
@@ -487,52 +451,6 @@
         g.fillRect(w / 2 - 3, 0, 6, h); g.fillRect(0, h * .3, w, 6);
       });
     }
-    const litWindows = [];
-    const darkWindows = [];
-    const windowRandom = random(23);
-    function facadeWindows(x0, z0, x1, z1, ry, nx, nz) {
-      const count = Math.floor(Math.hypot(x1 - x0, z1 - z0) / 3);
-      for (let i = 0; i < count; i++) {
-        const t = (i + .5) / count;
-        for (const y of [7.4, 10.2, 12.9]) {
-          plane(windowRandom() < .22 ? litWindows : darkWindows, 1.15, 1.6,
-            x0 + (x1 - x0) * t + nx * .03, y, z0 + (z1 - z0) * t + nz * .03, ry);
-        }
-      }
-    }
-    facadeWindows(-FACE, courtFront, -FACE, courtBack, Math.PI / 2, 1, 0);
-    facadeWindows(FACE, courtFront, FACE, courtBack, -Math.PI / 2, -1, 0);
-    facadeWindows(-FACE, courtFront, FACE, courtFront, Math.PI, 0, -1);
-    facadeWindows(-FACE, courtBack, FACE, courtBack, 0, 0, 1);
-    addMesh(litWindows, new THREE.MeshBasicMaterial({ map: windowTexture(true), toneMapped: false }), { target: false });
-    addMesh(darkWindows, new THREE.MeshBasicMaterial({ map: windowTexture(false), toneMapped: false }), { target: false });
-
-    // Bedeckter Nachthimmel über dem Innenhof
-    const skyTex = canvasTex(1024, 1024, (g, w, h) => {
-      const base = g.createRadialGradient(w * .5, h * .5, 20, w * .5, h * .5, w * .6);
-      base.addColorStop(0, '#1c2737'); base.addColorStop(.45, '#121b27'); base.addColorStop(1, '#06090e');
-      g.fillStyle = base; g.fillRect(0, 0, w, h);
-      const cloud = random(31);
-      for (let i = 0; i < 150; i++) {
-        const x = cloud() * w;
-        const y = cloud() * h;
-        const r = 30 + cloud() * 130;
-        const puff = g.createRadialGradient(x, y, 0, x, y, r);
-        puff.addColorStop(0, `rgba(150,170,200,${.03 + cloud() * .04})`); puff.addColorStop(1, 'rgba(150,170,200,0)');
-        g.fillStyle = puff;
-        g.beginPath(); g.ellipse(x, y, r, r * (.35 + cloud() * .4), cloud() * 3, 0, Math.PI * 2); g.fill();
-      }
-      const moon = g.createRadialGradient(w * .57, h * .43, 0, w * .57, h * .43, 110);
-      moon.addColorStop(0, 'rgba(225,232,255,.55)'); moon.addColorStop(.12, 'rgba(200,215,245,.22)'); moon.addColorStop(1, 'rgba(200,215,245,0)');
-      g.fillStyle = moon; g.fillRect(0, 0, w, h);
-    });
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
-      new THREE.MeshBasicMaterial({ map: skyTex, fog: false, toneMapped: false, depthWrite: false }));
-    sky.rotation.x = Math.PI / 2;
-    sky.position.set(0, 48, (Z_FRONT + Z_COURT) / 2);
-    sky.renderOrder = -1;
-    scene.add(sky);
-
     /* ---------- Hohe Rundbogenfenster mit Mondlicht ---------- */
     const tallWindowTex = canvasTex(256, 640, (g, w, h) => {
       const r = w / 2;
@@ -559,27 +477,15 @@
       g.strokeStyle = '#a8773f'; g.lineWidth = 10; outline(); g.stroke();
     });
     const tallWindows = [];
-    const tallWindow = (x, z, ry) => plane(tallWindows, 1.5, 3.75, x, 2.75, z, ry);
-    for (let k = 0; k < perSide - 1; k++) {
-      const z = zStart - (k + .5) * SPACING;
-      tallWindow(-X_OUT + .03, z, Math.PI / 2);
-      tallWindow(X_OUT - .03, z, -Math.PI / 2);
-    }
-    tallWindow(-X_OUT + .03, (Z_COURT + Z_END) / 2, Math.PI / 2);
-    tallWindow(X_OUT - .03, (Z_COURT + Z_END) / 2, -Math.PI / 2);
-    tallWindow(-10.5, Z_END + .03, 0);
-    tallWindow(10.5, Z_END + .03, 0);
-    tallWindow(-FOYER_X + .03, Z_FRONT + 5.4, Math.PI / 2);
-    tallWindow(FOYER_X - .03, Z_FRONT + 5.4, -Math.PI / 2);
+    plane(tallWindows, 1.5, 3.75, -FOYER_X + .03, 2.75, Z_FRONT + 5.4, Math.PI / 2);
+    plane(tallWindows, 1.5, 3.75, FOYER_X - .03, 2.75, Z_FRONT + 5.4, -Math.PI / 2);
     addMesh(tallWindows, new THREE.MeshBasicMaterial({ map: tallWindowTex, alphaTest: .5, toneMapped: false }), { target: false });
 
-    /* ---------- Lichtbänder und Leisten ---------- */
+    /* ---------- Lichtbänder und Leisten im Torhaus ---------- */
     for (const x of [-4.2, 4.2]) box(strips, .065, .025, documentWallZ - 1.75 - (Z_FRONT + .5), x, H - .18, (documentWallZ - 1.75 + Z_FRONT + .5) / 2);
-    for (const side of [-1, 1]) box(strips, .065, .025, Z_FRONT - Z_COURT - 2, side * (X_OUT + X_COL) / 2, H - .18, (Z_FRONT + Z_COURT) / 2);
     for (const side of [-1, 1]) {
       for (const height of [.21, H - .35]) {
         box(strips, .035, .035, documentWallZ - Z_FRONT - .25, side * (FOYER_X - .025), height, (documentWallZ + Z_FRONT) / 2);
-        box(strips, .035, .035, Z_FRONT - Z_END - .25, side * (X_OUT - .025), height, wingMid);
       }
     }
     box(strips, 2 * FOYER_X - .4, .035, .035, 0, H - .35, documentWallZ - .025);
@@ -620,44 +526,283 @@
       scene.add(halo);
     }
     chandelier(0, Z_FRONT + 3.2);
-    chandelier(-7, Z_END + 4);
-    chandelier(7, Z_END + 4);
-    addMesh(bulbs, new THREE.MeshBasicMaterial({ color: 0xffe6b8, toneMapped: false }), { target: false });
 
-    /* ---------- Kamin und Titel im Salon ---------- */
-    const breastZ = Z_END + .5;
-    box(shell, 4.4, H, .5, 0, H / 2, Z_END + .25);
-    for (const side of [-1, 1]) box(shell, .55, 1.45, .65, side * 1.55, .725, breastZ + .32);
-    box(shell, 4, .16, .82, 0, 1.53, breastZ + .36);
-    box(shell, 3.8, .06, 1.2, 0, .03, breastZ + .6);
-    for (const y of [1.44, 1.62]) rod(brass, v3(-2, y, breastZ + .78), v3(2, y, breastZ + .78), .03);
-    for (const side of [-1, 1]) rod(brass, v3(side * 1.28, .06, breastZ + .66), v3(side * 1.28, 1.44, breastZ + .66), .03);
-    block(-2.1, Z_END + 1.1, 2.1, Z_END + 1.1, .45);
-    const fireMaterial = new THREE.MeshBasicMaterial({
-      map: canvasTex(256, 128, (g, w, h) => {
-        g.fillStyle = '#0d0403'; g.fillRect(0, 0, w, h);
-        const ember = g.createRadialGradient(w / 2, h, 4, w / 2, h, w * .55);
-        ember.addColorStop(0, 'rgba(255,150,60,.95)'); ember.addColorStop(.4, 'rgba(200,70,20,.55)'); ember.addColorStop(1, 'rgba(120,30,10,0)');
-        g.fillStyle = ember; g.fillRect(0, 0, w, h);
-        const flame = random(51);
-        for (let i = 0; i < 9; i++) {
-          const x = w * (.22 + flame() * .56);
-          const top = h * (.25 + flame() * .35);
-          g.fillStyle = `rgba(255,${170 + Math.floor(flame() * 60)},90,.55)`;
-          g.beginPath(); g.moveTo(x - 14, h - 22);
-          g.quadraticCurveTo(x - 10, top + 30, x + (flame() - .5) * 16, top);
-          g.quadraticCurveTo(x + 10, top + 30, x + 14, h - 22); g.fill();
+    /* ---------- Nachthimmel als Kuppel ---------- */
+    const skyTex = canvasTex(2048, 1024, (g, w, h) => {
+      const base = g.createLinearGradient(0, 0, 0, h / 2);
+      base.addColorStop(0, '#1b2636'); base.addColorStop(.55, '#111a26'); base.addColorStop(.88, '#070b11'); base.addColorStop(1, '#020407');
+      g.fillStyle = base; g.fillRect(0, 0, w, h / 2);
+      g.fillStyle = '#020407'; g.fillRect(0, h / 2, w, h / 2);
+      const cloud = random(31);
+      for (let i = 0; i < 240; i++) {
+        const x = cloud() * w;
+        const y = h * (.04 + cloud() * .38);
+        const r = 30 + cloud() * 100;
+        const stretch = 1 / Math.max(.3, Math.sin(Math.PI * y / h)); // zum Zenit hin breiter gezogen
+        const flatten = .3 + cloud() * .35;
+        const alpha = .03 + cloud() * .04;
+        for (const dx of [-w, 0, w]) {
+          g.save();
+          g.translate(x + dx, y); g.scale(stretch, flatten);
+          const puff = g.createRadialGradient(0, 0, 0, 0, 0, r);
+          puff.addColorStop(0, `rgba(150,170,200,${alpha})`); puff.addColorStop(1, 'rgba(150,170,200,0)');
+          g.fillStyle = puff; g.fillRect(-r, -r, 2 * r, 2 * r);
+          g.restore();
         }
-        g.fillStyle = '#1a0a05';
-        g.fillRect(w * .2, h - 24, w * .6, 10); g.fillRect(w * .28, h - 16, w * .48, 9);
-      }),
-      toneMapped: false,
+      }
+      // Mond hinter dünnen Wolken, in Blickrichtung beim Betreten des Dorfes
+      const [mx, my] = [w * .75, h * .37];
+      g.save(); g.translate(mx, my); g.scale(1.12, 1);
+      const moon = g.createRadialGradient(0, 0, 0, 0, 0, 150);
+      moon.addColorStop(0, 'rgba(232,238,255,.92)'); moon.addColorStop(.06, 'rgba(220,230,252,.6)');
+      moon.addColorStop(.22, 'rgba(190,205,240,.14)'); moon.addColorStop(1, 'rgba(190,205,240,0)');
+      g.fillStyle = moon; g.fillRect(-150, -150, 300, 300);
+      g.restore();
     });
-    const fire = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 1.25), fireMaterial);
-    fire.position.set(0, .68, breastZ + .02);
-    scene.add(fire);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false }));
+    sky.renderOrder = -1;
+    scene.add(sky);
 
-    /* ---------- Titel über dem Kamin ---------- */
+    /* ---------- Dorfmauer ---------- */
+    const WALL_CAP = .14;
+    function wallPiece(parts, ax, az, bx, bz, height, thick) {
+      const length = Math.hypot(bx - ax, bz - az);
+      const ry = Math.atan2(-(bz - az), bx - ax);
+      box(parts, length + thick, height, thick, (ax + bx) / 2, height / 2, (az + bz) / 2, ry);
+      box(parts, length + thick + .1, WALL_CAP, thick + .14, (ax + bx) / 2, height + WALL_CAP / 2, (az + bz) / 2, ry);
+    }
+    const PERIMETER_H = 3.4;
+    for (const [ax, az, bx, bz] of [
+      [-FOYER_X, Z_FRONT, -VX, Z_FRONT], [-VX, Z_FRONT, -VX, VZ], [-VX, VZ, VX, VZ], [VX, VZ, VX, Z_FRONT], [VX, Z_FRONT, FOYER_X, Z_FRONT],
+    ]) {
+      wallPiece(shell, ax, az, bx, bz, PERIMETER_H, .6);
+      block(ax, az, bx, bz, .3);
+      chartWall(ax, az, bx, bz, .3, PERIMETER_H);
+    }
+
+    /* ---------- Villen: jedes Projekt ein eigenes Haus ----------
+       Zufällig im Dorf verteilt und jeweils grob zum Dorfplatz gedreht. */
+    function makeSite(x, z, theta) {
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
+      return {
+        x, z, theta,
+        at: (lx, lz) => [x + lx * cos + lz * sin, z - lx * sin + lz * cos],
+        toLocal: (wx, wz) => [(wx - x) * cos - (wz - z) * sin, (wx - x) * sin + (wz - z) * cos],
+        matrix: place(x, 0, z, 1, 1, 1, theta),
+      };
+    }
+    // Grundstück mit Vorplatz, in Villenkoordinaten (vorne ist +z)
+    const LOT = { x0: -VW / 2 - 1, x1: VW / 2 + 1, z0: -VD / 2 - 1, z1: VD / 2 + 6 };
+    const lotCorners = site => [[LOT.x0, LOT.z0], [LOT.x1, LOT.z0], [LOT.x1, LOT.z1], [LOT.x0, LOT.z1]].map(([lx, lz]) => site.at(lx, lz));
+    function onLot(site, x, z, pad = 0) {
+      const [lx, lz] = site.toLocal(x, z);
+      return lx > LOT.x0 - pad && lx < LOT.x1 + pad && lz > LOT.z0 - pad && lz < LOT.z1 + pad;
+    }
+    function rectanglesOverlap(a, b, pad) { // Trennachsen-Test für zwei gedrehte Rechtecke
+      for (const corners of [a, b]) {
+        for (const [p, q] of [[corners[0], corners[1]], [corners[1], corners[2]]]) {
+          const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          const axis = [(q[0] - p[0]) / length, (q[1] - p[1]) / length];
+          const pa = a.map(([x, z]) => x * axis[0] + z * axis[1]);
+          const pb = b.map(([x, z]) => x * axis[0] + z * axis[1]);
+          if (Math.max(...pa) + pad < Math.min(...pb) || Math.max(...pb) + pad < Math.min(...pa)) return false;
+        }
+      }
+      return true;
+    }
+    const plazaFixtures = [[-7.6, 5.2], [7.6, 5.2], [-7.6, -5.2], [7.6, -5.2], [-4.2, -7], [0, -7], [4.2, -7]]
+      .map(([dx, dz]) => [PLAZA.x + dx, PLAZA.z + dz]);
+    const gateWay = [[-9, PLAZA.z], [9, PLAZA.z], [9, Z_FRONT], [-9, Z_FRONT]]; // Blick vom Tor auf den Platz
+    function siteFits(site, others) {
+      const corners = lotCorners(site);
+      if (corners.some(([wx, wz]) => wx < -VX + 2.5 || wx > VX - 2.5 || wz < VZ + 2.5 || wz > Z_FRONT - 3)) return false;
+      if (Math.hypot(site.x - PLAZA.x, site.z - PLAZA.z) < PLAZA.r + 8) return false;
+      if (plazaFixtures.some(([wx, wz]) => onLot(site, wx, wz, .8))) return false;
+      if (rectanglesOverlap(corners, gateWay, 0)) return false;
+      return !others.some(other => rectanglesOverlap(corners, lotCorners(other), 1));
+    }
+    // Zufällig verteilt und grob zum Dorfplatz gedreht. Passen nicht alle Villen,
+    // beginnt die Verteilung mit dem nächsten Startwert von vorn – das Ergebnis bleibt bei jedem Besuch gleich.
+    let sites = [];
+    for (let seed = 1907; seed < 4000 && sites.length < EXHIBITS.length; seed++) {
+      const siteRandom = random(seed);
+      sites = [];
+      for (let n = 0; n < EXHIBITS.length; n++) {
+        let best = null;
+        let bestScore = -Infinity;
+        for (let k = 0; k < 40; k++) {
+          const x = (siteRandom() * 2 - 1) * (VX - 7);
+          const z = VZ + 7 + siteRandom() * (Z_FRONT - VZ - 14);
+          const site = makeSite(x, z, Math.atan2(PLAZA.x - x, PLAZA.z - z) + (siteRandom() - .5) * .9);
+          if (!siteFits(site, sites)) continue;
+          const score = Math.min(40, ...sites.map(s => Math.hypot(s.x - x, s.z - z))) + siteRandom() * 6;
+          if (score > bestScore) {
+            bestScore = score;
+            best = site;
+          }
+        }
+        if (!best) break;
+        sites.push(best);
+      }
+    }
+    // Nummern im Uhrzeigersinn um den Platz, beginnend am Tor
+    const aroundPlaza = s => (Math.atan2(-(s.x - PLAZA.x), s.z - PLAZA.z) + 2 * Math.PI) % (2 * Math.PI);
+    sites.sort((a, b) => aroundPlaza(a) - aroundPlaza(b));
+
+    const litWindows = [];
+    const darkWindows = [];
+    const doors = [];
+    const windowRandom = random(23);
+    function buildVilla(site, index, accent) {
+      const hw = VW / 2;
+      const hd = VD / 2;
+      const body = [];
+      const lines = [];
+      const lit = [];
+      const dark = [];
+      const fittings = [];
+      const entrance = [];
+      const lights = [];
+      const addWindow = (x, y, z, ry) => plane(windowRandom() < .32 ? lit : dark, 1.15, 1.6, x, y, z, ry);
+      const contour = (a, b) => rod(lines, v3(...a), v3(...b), .075);
+
+      box(body, VW, EAVE, VD, 0, EAVE / 2, 0);
+      box(body, VW + .24, .55, VD + .24, 0, .275, 0);       // Sockel
+      box(body, VW + .14, .16, VD + .14, 0, 4.1, 0);        // Gesims zwischen den Geschossen
+      for (const x of [-4.3, -1.5, 1.3, 4.1]) addWindow(x, 5.45, hd + .03, 0);
+      for (const x of [-4.2, -1.4, 1.4, 4.2]) for (const y of [2.2, 5.45]) addWindow(x, y, -hd - .03, Math.PI);
+      for (const side of [-1, 1]) for (const z of [-2.2, 2.2]) for (const y of [2.2, 5.45]) addWindow(side * (hw + .03), y, z, side * Math.PI / 2);
+
+      // Haustür mit Vordach, Stufe und Laterne
+      plane(entrance, 1.5, 2.75, DOOR_X, 1.375, hd + .131);
+      box(body, 2.3, .16, 1, DOOR_X, .08, hd + .5);
+      box(body, 2.7, .16, 2, DOOR_X, 3.05, hd + 1);
+      for (const side of [-1, 1]) box(body, .16, 2.97, .16, DOOR_X + side * 1.15, 1.485, hd + 1.85);
+      rod(fittings, v3(DOOR_X, 2.97, hd + 1), v3(DOOR_X, 2.72, hd + 1), .03);
+      box(fittings, .3, .06, .3, DOOR_X, 2.7, hd + 1);
+      lights.push({ geometry: unitSphere, matrix: place(DOOR_X, 2.58, hd + 1, .1, .13, .1) });
+
+      // Ecken und Dachkanten in der Projektfarbe: So findet man die Villa auch im Dunkeln.
+      for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) contour([x * (hw + .04), .55, z * (hd + .04)], [x * (hw + .04), EAVE, z * (hd + .04)]);
+      const style = index % 3;
+      const ex = hw + .45;
+      const ez = hd + .5;
+      const rectangle = (x, y, z) => {
+        const c = [[-x, y, -z], [x, y, -z], [x, y, z], [-x, y, z]];
+        for (let k = 0; k < 4; k++) contour(c[k], c[(k + 1) % 4]);
+      };
+      if (style === 0) { // Satteldach, First parallel zur Front
+        const top = EAVE + 3.3;
+        quad(body, [-ex, EAVE, ez], [ex, EAVE, ez], [ex, top, 0], [-ex, top, 0]);
+        quad(body, [ex, EAVE, -ez], [-ex, EAVE, -ez], [-ex, top, 0], [ex, top, 0]);
+        for (const side of [-1, 1]) tri(body, [side * hw, EAVE, hd], [side * hw, EAVE, -hd], [side * hw, top - .3, 0]);
+        box(body, .8, 2.6, .8, 3.2, top - .3, -1.8);
+        rectangle(ex, EAVE, ez);
+        contour([-ex, top, 0], [ex, top, 0]);
+        for (const side of [-1, 1]) for (const z of [-ez, ez]) contour([side * ex, EAVE, z], [side * ex, top, 0]);
+      } else if (style === 1) { // Walmdach
+        const top = EAVE + 2.9;
+        const rx = ex - ez;
+        quad(body, [-ex, EAVE, ez], [ex, EAVE, ez], [rx, top, 0], [-rx, top, 0]);
+        quad(body, [ex, EAVE, -ez], [-ex, EAVE, -ez], [-rx, top, 0], [rx, top, 0]);
+        tri(body, [ex, EAVE, ez], [ex, EAVE, -ez], [rx, top, 0]);
+        tri(body, [-ex, EAVE, -ez], [-ex, EAVE, ez], [-rx, top, 0]);
+        box(body, .8, 2.4, .8, -3, top - .4, -1.4);
+        rectangle(ex, EAVE, ez);
+        contour([-rx, top, 0], [rx, top, 0]);
+        for (const x of [-1, 1]) for (const z of [-1, 1]) contour([x * ex, EAVE, z * ez], [x * rx, top, 0]);
+      } else { // Flachdach mit Attika, Dachterrasse und Penthouse
+        box(body, VW + .3, .7, VD + .3, 0, EAVE + .35, 0);
+        box(body, 5.6, 2.6, 4.8, -2.4, EAVE + 1.3, -1.4);
+        box(body, 6.3, .18, 5.5, -2.4, EAVE + 2.69, -1.4);
+        plane(lit, 4.6, 1.5, -2.4, EAVE + 1.35, 1.03);
+        rectangle(hw + .17, EAVE + .7, hd + .17);
+        const pc = [[-5.55, -4.15], [.75, -4.15], [.75, 1.35], [-5.55, 1.35]];
+        for (let k = 0; k < 4; k++) contour([pc[k][0], EAVE + 2.79, pc[k][1]], [pc[(k + 1) % 4][0], EAVE + 2.79, pc[(k + 1) % 4][1]]);
+      }
+
+      moveParts(body, shell, site.matrix);
+      moveParts(lit, litWindows, site.matrix);
+      moveParts(dark, darkWindows, site.matrix);
+      moveParts(fittings, brass, site.matrix);
+      moveParts(entrance, doors, site.matrix);
+      moveParts(lights, bulbs, site.matrix);
+      const outline = [];
+      moveParts(lines, outline, site.matrix);
+      addMesh(outline, new THREE.MeshBasicMaterial({ color: accent, toneMapped: false }), { target: false });
+      const [lampX, lampZ] = site.at(DOOR_X, hd + 1);
+      const halo = new THREE.Sprite(haloMaterial);
+      halo.position.set(lampX, 2.6, lampZ);
+      halo.scale.setScalar(2.2);
+      scene.add(halo);
+
+      // Hindernisse: Hauswände, Vordachstützen und die Infosäule vor dem Bildschirm
+      const corners = [[-hw - .12, -hd - .12], [hw + .12, -hd - .12], [hw + .12, hd + .12], [-hw - .12, hd + .12]].map(([x, z]) => site.at(x, z));
+      for (let k = 0; k < 4; k++) block(...corners[k], ...corners[(k + 1) % 4], .2);
+      for (const side of [-1, 1]) {
+        const [x, z] = site.at(DOOR_X + side * 1.15, hd + 1.85);
+        block(x, z, x, z, .2);
+      }
+      const [px, pz] = site.at(SX + 3.4, hd + .02 + 1.2);
+      block(px, pz, px, pz, .55);
+    }
+    sites.forEach((site, i) => buildVilla(site, i, new THREE.Color(EXHIBITS[i].accent || '#6ee7ff')));
+
+    const doorTex = canvasTex(160, 288, (g, w, h) => {
+      const wood = g.createLinearGradient(0, 0, w, 0);
+      wood.addColorStop(0, '#22130a'); wood.addColorStop(.5, '#331c0f'); wood.addColorStop(1, '#21120a');
+      g.fillStyle = wood; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#b77a3c'; g.fillRect(14, 12, w - 28, 34); // Oberlicht mit warmem Schein
+      g.fillStyle = '#05070a'; g.fillRect(w / 2 - 2, 12, 4, 34);
+      g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 5;
+      for (const [x, y, rw, rh] of [[16, 60, 56, 92], [w - 72, 60, 56, 92], [16, 168, 56, 100], [w - 72, 168, 56, 100]]) g.strokeRect(x, y, rw, rh);
+      g.fillStyle = '#a8773f'; g.beginPath(); g.arc(w - 24, 160, 6, 0, 7); g.fill();
+      g.fillStyle = '#05070a'; g.fillRect(0, 0, w, 6); g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h);
+    });
+
+    /* ---------- Dorfplatz: Brunnen, Laternen und Titel ---------- */
+    const basin = new THREE.CylinderGeometry(2.6, 2.75, .62, 40, 1, true).translate(0, .31, 0).toNonIndexed();
+    shell.push({ geometry: basin, matrix: place(PLAZA.x, 0, PLAZA.z) });
+    shell.push({ geometry: basin, matrix: place(PLAZA.x, 0, PLAZA.z, .9, 1, .9) });
+    shell.push({ geometry: new THREE.RingGeometry(2.34, 2.6, 40).toNonIndexed(), matrix: place(PLAZA.x, .62, PLAZA.z, 1, 1, 1, 0, flat) });
+    strips.push({ geometry: thinRing, matrix: place(PLAZA.x, .64, PLAZA.z, 2.66, 2.66, 2.66) });
+    shell.push({ geometry: shaftGeometry, matrix: place(PLAZA.x, .3, PLAZA.z, .3, 1.75, .3) });
+    shell.push({ geometry: new THREE.CylinderGeometry(1.05, .3, .38, 28).toNonIndexed(), matrix: place(PLAZA.x, 2.2, PLAZA.z) });
+    brass.push({ geometry: thinRing, matrix: place(PLAZA.x, 2.39, PLAZA.z, 1.05, 1.05, 1.05) });
+    brass.push({ geometry: unitSphere, matrix: place(PLAZA.x, 2.62, PLAZA.z, .2, .26, .2) });
+    addMesh([{ geometry: new THREE.CircleGeometry(2.36, 40).toNonIndexed(), matrix: place(PLAZA.x, .42, PLAZA.z, 1, 1, 1, 0, flat) }],
+      revealMaterial({ color: 0x06141e }, .2));
+    block(PLAZA.x, PLAZA.z, PLAZA.x, PLAZA.z, 2.8);
+
+    for (const [lx, lz] of [[-7.6, 5.2], [7.6, 5.2], [-7.6, -5.2], [7.6, -5.2]]) {
+      const x = PLAZA.x + lx;
+      const z = PLAZA.z + lz;
+      box(shell, .14, 3.3, .14, x, 1.65, z);
+      box(shell, .3, .1, .3, x, 3.3, z);
+      box(brass, .38, .05, .38, x, 3.82, z);
+      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(brass, .025, .5, .025, x + dx * .15, 3.57, z + dz * .15);
+      bulbs.push({ geometry: unitSphere, matrix: place(x, 3.55, z, .1, .15, .1) });
+      const halo = new THREE.Sprite(haloMaterial);
+      halo.position.set(x, 3.55, z);
+      halo.scale.setScalar(2.6);
+      scene.add(halo);
+      block(x, z, x, z, .2);
+    }
+
+    // Stele mit dem Titel, vom Tor aus über den Brunnen hinweg zu sehen
+    const steleZ = PLAZA.z - 7;
+    const titleY = 4.55;
+    box(shell, 8.4, 6.6, .7, PLAZA.x, 3.3, steleZ);
+    box(shell, 9, .35, 1.1, PLAZA.x, .175, steleZ);
+    box(shell, 8.8, .22, .9, PLAZA.x, 6.71, steleZ);
+    for (const [a, b] of [[[-3.9, titleY - 1.52], [3.9, titleY - 1.52]], [[-3.9, titleY + 1.52], [3.9, titleY + 1.52]],
+      [[-3.9, titleY - 1.52], [-3.9, titleY + 1.52]], [[3.9, titleY - 1.52], [3.9, titleY + 1.52]]]) {
+      rod(brass, v3(PLAZA.x + a[0], a[1], steleZ + .37), v3(PLAZA.x + b[0], b[1], steleZ + .37), .07, .03);
+    }
+    block(PLAZA.x - 4.2, steleZ, PLAZA.x + 4.2, steleZ, .5);
+    // Titel auf der Stele
     const titleTex = canvasTex(2048, 768, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0f1626'); gr.addColorStop(1, '#1a1030');
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -666,14 +811,15 @@
       g.fillStyle = '#ffffff'; g.font = '800 170px Segoe UI, sans-serif';
       g.fillText('Projektgalerie', w / 2, 450);
       g.fillStyle = '#9aa4b8'; g.font = '400 54px Segoe UI, sans-serif';
-      g.fillText(EXHIBITS.length + ' Projekte · zum Ausprobieren an die Bildschirme treten', w / 2, 580);
+      g.fillText(EXHIBITS.length + ' Projekt-Villen · zum Ausprobieren an die Bildschirme treten', w / 2, 580);
     });
     const titleSign = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.85), new THREE.MeshBasicMaterial({ map: titleTex }));
-    titleSign.position.set(0, 3.95, breastZ + .02); scene.add(titleSign);
+    titleSign.position.set(PLAZA.x, titleY, steleZ + .36);
+    scene.add(titleSign);
 
-    /* ---------- Innenhof: Bäume, Hecke und Gebüsch ----------
+    /* ---------- Bäume, Hecken und Gebüsch ----------
        Nachgebaut nach den Fotos: hohe, kahle Bäume mit schlanken Stämmen,
-       eine Buchenhecke mit trockenem Laub und dichte Büsche. Alles bleibt dunkel,
+       Buchenhecken mit trockenem Laub und dichte Büsche. Alles bleibt dunkel,
        bis die Shooting Matrix es trifft. */
     const limbCache = new Map();
     function limbGeometry(segments, taper) {
@@ -735,7 +881,7 @@
         grow(parts, rnd, end, keepInside(end, d, len, bounds), len, Math.max(tip * (main ? .88 : .66), .008), depth - 1, bounds);
       }
     }
-    function treeGeometry(seed, height, radius, stems, bounds) {
+    function treeGeometry(seed, height, radius, stems, bounds, depth = 5) {
       const rnd = random(seed);
       const parts = [];
       const fork = height * (.3 + rnd() * .12);
@@ -758,7 +904,7 @@
         const leaders = 2 + Math.floor(rnd() * 2);
         for (let l = 0; l < leaders; l++) {
           const d = keepInside(pos, bend(dir, .2 + rnd() * .3, l / leaders * Math.PI * 2 + rnd()), 2, bounds);
-          grow(parts, rnd, pos, d, (height - fork) * (.24 + rnd() * .06), rad * .8, 5, bounds);
+          grow(parts, rnd, pos, d, (height - fork) * (.24 + rnd() * .06), rad * .8, depth, bounds);
         }
       }
       return mergeParts(parts);
@@ -848,48 +994,243 @@
       proxy.userData.bitPillar = plant;
       bitTargets.push(proxy);
     }
-    const inCourt = (x, z) => x > COURT.x0 && x < COURT.x1 && z > COURT.z0 && z < COURT.z1;
-    // [x, z, Höhe, Stammradius, Stämme]
-    const TREES = [
-      [-1.1, 3.4, 15, .25, 1],
-      [2.3, -12.6, 14, .23, 1],
-      [-5.6, 6.2, 12.5, .26, 2],
-      [-6, -4, 13.5, .21, 1],
-      [-4, -15.8, 14.5, .24, 1],
-      [5.3, 2.6, 13, .21, 1],
-      [6, -9.2, 12.5, .25, 3],
-      [6.2, -18.2, 13.5, .22, 1],
-    ].filter(([x, z]) => inCourt(x, z));
-    TREES.forEach(([x, z, height, radius, stems], i) => {
-      const bounds = { x0: COURT.x0 - x, x1: COURT.x1 - x, z0: COURT.z0 - z, z1: COURT.z1 - z };
-      const tree = addPlant(treeGeometry(101 + i * 17, height, radius, stems, bounds), x, z);
+
+    /* ---------- Zufällig verteilte Mauern und Pflanzen ----------
+       Ein fester Startwert verteilt sie ohne Raster, aber bei jedem Besuch gleich.
+       Ein Wegeraster prüft jedes neue Hindernis: Tor, Platz und alle Villen bleiben
+       erreichbar, und es entstehen keine eingeschlossenen Flächen. */
+    const CELL = .5;
+    const CLEAR = .35 + .3;                 // Spielerradius und etwas Luft
+    const GX = Math.round(2 * VX / CELL);
+    const GZ = Math.round((Z_FRONT - VZ) / CELL);
+    let walkGrid = new Uint8Array(GX * GZ);
+    const seen = new Uint8Array(GX * GZ);
+    const queue = new Int32Array(GX * GZ);
+    const cellAt = (x, z) => Math.floor((z - VZ) / CELL) * GX + Math.floor((x + VX) / CELL);
+    function rasterize(grid, c) {
+      const R = c.r + CLEAR;
+      const i0 = Math.max(0, Math.floor((Math.min(c.ax, c.bx) - R + VX) / CELL));
+      const i1 = Math.min(GX - 1, Math.floor((Math.max(c.ax, c.bx) + R + VX) / CELL));
+      const j0 = Math.max(0, Math.floor((Math.min(c.az, c.bz) - R - VZ) / CELL));
+      const j1 = Math.min(GZ - 1, Math.floor((Math.max(c.az, c.bz) + R - VZ) / CELL));
+      let added = 0;
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const k = j * GX + i;
+          if (!grid[k] && segmentDistance(-VX + (i + .5) * CELL, VZ + (j + .5) * CELL, c) < R) {
+            grid[k] = 1;
+            added++;
+          }
+        }
+      }
+      return added;
+    }
+    const walkStart = cellAt(0, Z_FRONT - 2);
+    const walkGoals = [cellAt(PLAZA.x, PLAZA.z + 4.5), cellAt(0, Z_FRONT - 5.5),
+      ...sites.map(site => cellAt(...site.at(SX, VD / 2 + 4.4)))];
+    function reachable(grid) {
+      seen.fill(0);
+      let head = 0;
+      let tail = 0;
+      const visit = n => {
+        if (!grid[n] && !seen[n]) { seen[n] = 1; queue[tail++] = n; }
+      };
+      visit(walkStart);
+      while (head < tail) {
+        const k = queue[head++];
+        const i = k % GX;
+        if (i > 0) visit(k - 1);
+        if (i < GX - 1) visit(k + 1);
+        if (k >= GX) visit(k - GX);
+        if (k < grid.length - GX) visit(k + GX);
+      }
+      return walkGoals.every(k => seen[k]) ? tail : -1;
+    }
+    for (const c of colliders) rasterize(walkGrid, c);
+    let walkable = reachable(walkGrid);
+    if (walkable < 0) console.warn('Dorf: Nicht alle Villen sind erreichbar.');
+    function tryBlock(list) {
+      const grid = walkGrid.slice();
+      let added = 0;
+      for (const c of list) added += rasterize(grid, c);
+      const count = reachable(grid);
+      if (count < 0 || count < walkable - added - 6) return false;
+      walkGrid = grid;
+      walkable = count;
+      return true;
+    }
+
+    const placed = [];  // Hindernisse, für Abstände untereinander
+    const scatter = random(4242);
+    const anywhere = () => [(scatter() * 2 - 1) * VX, VZ + scatter() * (Z_FRONT - VZ)];
+    function freeSpot(x, z, pad, villaPad = pad) {
+      if (x < -VX + 2 + pad || x > VX - 2 - pad || z < VZ + 2 + pad || z > Z_FRONT - 2 - pad) return false;
+      if (Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r + 1.5 + pad) return false;  // Der Platz bleibt frei.
+      if (Math.abs(x) < 7 + pad && z > -4 - pad) return false;                       // Tor und Blick aufs Torhaus
+      return !sites.some(site => onLot(site, x, z, villaPad + 1));
+    }
+    function freeLine(c, pad) {
+      const steps = Math.ceil(Math.hypot(c.bx - c.ax, c.bz - c.az) / .5);
+      for (let k = 0; k <= steps; k++) {
+        if (!freeSpot(c.ax + (c.bx - c.ax) * k / steps, c.az + (c.bz - c.az) * k / steps, pad)) return false;
+      }
+      return true;
+    }
+    const spaced = (c, gap) => placed.every(o => segmentGap(c, o) > gap + c.r + o.r);
+    function splitAt(c, o) {
+      const length = Math.hypot(c.bx - c.ax, c.bz - c.az);
+      const at = u => [c.ax + (c.bx - c.ax) * (u / length + .5), c.az + (c.bz - c.az) * (u / length + .5)];
+      return [[-length / 2, o.cx - o.w / 2], [o.cx + o.w / 2, length / 2]].map(([u0, u1]) => {
+        const [ax, az] = at(u0);
+        const [bx, bz] = at(u1);
+        return { ax, az, bx, bz, r: c.r };
+      });
+    }
+
+    // Mauern: gerade, L-förmig oder mit Torbogen, kreuz und quer
+    let wallCount = 0;
+    for (let tries = 0; wallCount < 24 && tries < 600; tries++) {
+      const [x, z] = anywhere();
+      const length = 3 + scatter() * 6;
+      const angle = scatter() * Math.PI;
+      const thick = .42 + scatter() * .14;
+      let height = 1.3 + scatter() * 1.9;
+      const shape = scatter();
+      const dx = Math.cos(angle);
+      const dz = Math.sin(angle);
+      const legs = [{ ax: x - dx * length / 2, az: z - dz * length / 2, bx: x + dx * length / 2, bz: z + dz * length / 2, r: thick / 2 }];
+      let opening = null;
+      if (shape < .3) {
+        const turn = angle + (scatter() < .5 ? 1 : -1) * (Math.PI / 2 + (scatter() - .5) * .6);
+        const extra = 2.5 + scatter() * 3.5;
+        legs.push({ ax: legs[0].bx, az: legs[0].bz, bx: legs[0].bx + Math.cos(turn) * extra, bz: legs[0].bz + Math.sin(turn) * extra, r: thick / 2 });
+      } else if (shape < .52 && length > 5) {
+        opening = { cx: (scatter() - .5) * (length - 3.6), w: 1.6 + scatter() * .5, h: 2.4 + scatter() * .35 };
+        height = Math.max(height, opening.h + .7);
+      }
+      if (!legs.every(leg => freeLine(leg, thick / 2 + .4) && spaced(leg, 2.2))) continue;
+      const solid = opening ? splitAt(legs[0], opening) : legs;
+      if (!tryBlock(solid)) continue;
+      wallCount++;
+      placed.push(...legs);
+      for (const c of solid) {
+        block(c.ax, c.az, c.bx, c.bz, c.r);
+        chartWall(c.ax, c.az, c.bx, c.bz, c.r, height);
+      }
+      if (opening) {
+        const ry = Math.atan2(-dz, dx);
+        shell.push({ geometry: openingWall(-length / 2, length / 2, [opening], thick, height), matrix: place(x, 0, z, 1, 1, 1, ry) });
+        box(shell, length + .1, WALL_CAP, thick + .14, x, height + WALL_CAP / 2, z, ry);
+      } else {
+        for (const c of legs) wallPiece(shell, c.ax, c.az, c.bx, c.bz, height, thick);
+      }
+    }
+
+    // Bäume mit Abstand zu den Villen, damit die Kronen nicht in die Dächer wachsen
+    const trees = [];
+    for (let tries = 0; trees.length < 13 && tries < 600; tries++) {
+      const [x, z] = anywhere();
+      const c = { ax: x, az: z, bx: x, bz: z, r: .6, tree: true };
+      if (!freeSpot(x, z, 1.5, 5)) continue;
+      if (!placed.every(o => segmentGap(c, o) > (o.tree ? 7.5 : 2.2 + o.r + c.r))) continue;
+      if (!tryBlock([c])) continue;
+      placed.push(c);
+      trees.push(c);
+    }
+    trees.forEach((c, i) => {
+      const rnd = random(900 + i * 7);
+      const height = 11.5 + rnd() * 3.5;
+      const radius = .19 + rnd() * .08;
+      const stems = rnd() < .7 ? 1 : rnd() < .6 ? 2 : 3;
+      const reach = 4.4;
+      const tree = addPlant(treeGeometry(101 + i * 17, height, radius, stems, { x0: -reach, x1: reach, z0: -reach, z1: reach }), c.ax, c.az);
       const crown = new THREE.Box3().setFromBufferAttribute(tree.geometry.attributes.position);
       const top = crown.max.y;
       // Krone als Ellipsoid, damit auch ein Schuss in die Silhouette am Himmel den Baum zeigt.
-      hitProxy('sphere', tree, place(x + (crown.min.x + crown.max.x) / 2, top * .64, z + (crown.min.z + crown.max.z) / 2,
+      hitProxy('sphere', tree, place(c.ax + (crown.min.x + crown.max.x) / 2, top * .64, c.az + (crown.min.z + crown.max.z) / 2,
         (crown.max.x - crown.min.x) * .36, top * .3, (crown.max.z - crown.min.z) * .36));
-      block(x, z, x, z, radius + (stems > 1 ? .32 : .12));
+      block(c.ax, c.az, c.ax, c.az, radius + (stems > 1 ? .32 : .12));
+      mapItems.push({ kind: 'tree', ax: c.ax, az: c.az, bx: c.ax, bz: c.az, r: radius + .2, h: top, mesh: tree, found: false });
     });
-    HEDGES.forEach((line, i) => {
-      const hedge = addPlant(hedgeGeometry(301 + i * 13, line, TREES), 0, 0);
-      const [ax, az, bx, bz] = line;
-      hitProxy('box', hedge, place((ax + bx) / 2, .66, (az + bz) / 2, Math.hypot(bx - ax, bz - az) + .3, 1.32, .42, Math.atan2(-(bz - az), bx - ax)));
-      block(ax, az, bx, bz, .34);
+
+    // Hecken
+    const hedges = [];
+    for (let tries = 0; hedges.length < 6 && tries < 400; tries++) {
+      const [x, z] = anywhere();
+      const length = 3.5 + scatter() * 4;
+      const angle = scatter() * Math.PI;
+      const c = { ax: x - Math.cos(angle) * length / 2, az: z - Math.sin(angle) * length / 2,
+        bx: x + Math.cos(angle) * length / 2, bz: z + Math.sin(angle) * length / 2, r: .34 };
+      if (!freeLine(c, .8) || !spaced(c, 2.2)) continue;
+      if (!tryBlock([c])) continue;
+      placed.push(c);
+      hedges.push(c);
+    }
+    hedges.forEach((c, i) => {
+      const hedge = addPlant(hedgeGeometry(301 + i * 13, [c.ax, c.az, c.bx, c.bz], []), 0, 0);
+      hitProxy('box', hedge, place((c.ax + c.bx) / 2, .66, (c.az + c.bz) / 2,
+        Math.hypot(c.bx - c.ax, c.bz - c.az) + .3, 1.32, .42, Math.atan2(-(c.bz - c.az), c.bx - c.ax)));
+      block(c.ax, c.az, c.bx, c.bz, c.r);
+      mapItems.push({ kind: 'hedge', ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, r: c.r, h: 1.7, mesh: hedge, found: false });
     });
-    // [x, z, Radius]
-    [[-7.2, -10.6, 1.25], [7.2, 6.6, 1.05], [-2.4, -19.6, 1.15], [3.4, -2, .95]]
-      .filter(([x, z]) => inCourt(x, z))
-      .forEach(([x, z, radius], i) => {
-        const bush = addPlant(bushGeometry(501 + i * 11, radius), x, z);
-        const size = new THREE.Box3().setFromBufferAttribute(bush.geometry.attributes.position);
-        hitProxy('sphere', bush, place(x, (size.min.y + size.max.y) / 2, z,
-          (size.max.x - size.min.x) * .42, (size.max.y - size.min.y) * .48, (size.max.z - size.min.z) * .42));
-        block(x, z, x, z, radius * .85);
-      });
+
+    // Büsche
+    const bushes = [];
+    for (let tries = 0; bushes.length < 10 && tries < 400; tries++) {
+      const [x, z] = anywhere();
+      const radius = .9 + scatter() * .4;
+      const c = { ax: x, az: z, bx: x, bz: z, r: radius * .85 };
+      if (!freeSpot(x, z, radius + .5) || !spaced(c, 2)) continue;
+      if (!tryBlock([c])) continue;
+      placed.push(c);
+      bushes.push(c);
+    }
+    bushes.forEach((c, i) => {
+      const radius = c.r / .85;
+      const bush = addPlant(bushGeometry(501 + i * 11, radius), c.ax, c.az);
+      const size = new THREE.Box3().setFromBufferAttribute(bush.geometry.attributes.position);
+      hitProxy('sphere', bush, place(c.ax, (size.min.y + size.max.y) / 2, c.az,
+        (size.max.x - size.min.x) * .42, (size.max.y - size.min.y) * .48, (size.max.z - size.min.z) * .42));
+      block(c.ax, c.az, c.ax, c.az, c.r);
+      mapItems.push({ kind: 'bush', ax: c.ax, az: c.az, bx: c.ax, bz: c.az, r: radius, h: size.max.y, mesh: bush, found: false });
+    });
+
+    /* ---------- Waldrand hinter der Dorfmauer ----------
+       Nur Silhouetten gegen den Himmel: drei Baumformen, vielfach aufgestellt. */
+    const outerTrees = [0, 1, 2].map(k => ({
+      geometry: treeGeometry(700 + k * 31, 13, .24, k === 2 ? 2 : 1, { x0: -5, x1: 5, z0: -5, z1: 5 }, 4),
+      matrices: [],
+    }));
+    const edge = random(61);
+    for (const [ax, az, bx, bz, nx, nz] of [
+      [-VX, Z_FRONT, -VX, VZ, -1, 0], [-VX, VZ, VX, VZ, 0, -1], [VX, VZ, VX, Z_FRONT, 1, 0],
+      [-VX, Z_FRONT, VX, Z_FRONT, 0, 1],
+    ]) {
+      const length = Math.hypot(bx - ax, bz - az);
+      for (let d = 2; d < length; d += 6 + edge() * 4) {
+        const out = 4 + edge() * 9;
+        const x = ax + (bx - ax) * d / length + nx * out;
+        const z = az + (bz - az) * d / length + nz * out;
+        if (nz > 0 && Math.abs(x) < 15) continue; // Platz fürs Torhaus
+        const scale = .85 + edge() * .35;
+        outerTrees[Math.floor(edge() * 3)].matrices.push(place(x, 0, z, scale, scale, scale, edge() * 6.3));
+      }
+    }
+    const outerMaterial = new THREE.MeshBasicMaterial({ color: 0x03060b, side: THREE.DoubleSide });
+    for (const { geometry, matrices } of outerTrees) {
+      const forest = new THREE.InstancedMesh(geometry, outerMaterial, matrices.length);
+      matrices.forEach((matrix, i) => forest.setMatrixAt(i, matrix));
+      forest.frustumCulled = false;
+      scene.add(forest);
+    }
 
     addMesh(shell, shellMaterial);
     addMesh(brass, brassMat, { target: false });
     addMesh(strips, stripMat, { target: false });
+    addMesh(bulbs, new THREE.MeshBasicMaterial({ color: 0xffe6b8, toneMapped: false }), { target: false });
+    addMesh(litWindows, new THREE.MeshBasicMaterial({ map: windowTexture(true), toneMapped: false }), { target: false });
+    addMesh(darkWindows, new THREE.MeshBasicMaterial({ map: windowTexture(false), toneMapped: false }), { target: false });
+    addMesh(doors, new THREE.MeshBasicMaterial({ map: doorTex, toneMapped: false }), { target: false });
 
     /* ---------- Exponate ---------- */
     const KIND_LABEL = {
@@ -944,16 +1285,17 @@
       });
     }
 
-    const exhibits = [];  // Projekte und Dokumente in derselben Villa
+    const exhibits = [];  // Projekte und Dokumente in einem Dorf
     const pedestalGeometry = new THREE.CylinderGeometry(0.28, 0.32, 1.1, 32);
 
+
     EXHIBITS.forEach((ex, i) => {
-      const side = i % 2 === 0 ? -1 : 1;         // -1 linker Flügel, +1 rechter Flügel
-      const z = zStart - Math.floor(i / 2) * SPACING;
-      const x = side * (X_OUT - 0.06);
-      const ry = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      const site = sites[i];
+      if (!site) return;
       const acc = new THREE.Color(ex.accent || '#6ee7ff');
-      const group = new THREE.Group(); group.position.set(x, 0, z); group.rotation.y = ry; scene.add(group);
+      // Der Bildschirm hängt an der Fassade der Villa, rechts neben der Haustür.
+      const [x, z] = site.at(SX, VD / 2 + .02);
+      const group = new THREE.Group(); group.position.set(x, 0, z); group.rotation.y = site.theta; scene.add(group);
 
       // Rahmen + Bildschirm
       const frame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.5, 0.12), darkMaterial);
@@ -974,7 +1316,7 @@
 
       // Bodenmarkierung
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.2, 64), new THREE.MeshBasicMaterial({ color: acc, transparent: true, opacity: 0.55 }));
-      ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.01, 4.4); group.add(ring);
+      ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.015, 4.4); group.add(ring);
 
       // Infosäule mit Nummer – als Hindernis leuchtet sie beim Treffer ganz auf.
       const ped = new THREE.Mesh(pedestalGeometry, revealMaterial({ color: 0x03060b }));
@@ -989,10 +1331,11 @@
       });
       const num = new THREE.Mesh(new THREE.CircleGeometry(0.26, 48), new THREE.MeshBasicMaterial({ map: numTex }));
       num.rotation.x = -Math.PI / 2; num.position.set(3.4, 1.111, 1.2); group.add(num);
+      // Hausnummer über der Tür
+      const plate = new THREE.Mesh(new THREE.CircleGeometry(.34, 48), new THREE.MeshBasicMaterial({ map: numTex, toneMapped: false }));
+      plate.position.set(DOOR_X - SX, 3.6, .02); group.add(plate);
 
       group.updateMatrixWorld(true);
-      const pedWorld = new THREE.Vector3(3.4, 0, 1.2).applyMatrix4(group.matrixWorld);
-      block(pedWorld.x, pedWorld.z, pedWorld.x, pedWorld.z, 0.55);
       const front = new THREE.Vector3(0, EYE, 4.4).applyMatrix4(group.matrixWorld);
       const screenCenter = new THREE.Vector3(0, 2.45, 0).applyMatrix4(group.matrixWorld);
       exhibits.push({ data: ex, front, screenCenter, ring, index: i });
@@ -1160,6 +1503,7 @@
       effect.flight = reduceMotion.matches ? 0 : THREE.MathUtils.clamp(hit.distance / 38, .06, .55);
       effect.sprite.position.copy(effect.origin);
       effect.sprite.visible = effect.flight > 0;
+      discover(hit.point, hit.object.userData.bitPillar);
     }
 
     function updateBits(time, inRoom) {
@@ -1347,7 +1691,7 @@
       const aspect = innerWidth / innerHeight;
       const distance = Math.max(6.8, visibleWidth / (2 * aspect * Math.tan(Math.PI * camera.fov / 360)));
       player.x = 0;
-      // Schmale Hochformate brauchen mehr Abstand: dann durchs Portal aus dem Innenhof.
+      // Schmale Hochformate brauchen mehr Abstand: dann vom Dorf aus durchs Tor.
       player.z = Math.max(Z_FRONT - 5.5, documentWallZ - distance);
       player.yaw = Math.PI;
       player.pitch = Math.atan2(1.15, documentWallZ - player.z);
@@ -1410,9 +1754,9 @@
     /* ---------- Bewegung & Kollision ---------- */
     function collide(nx, nz) {
       const m = 0.6;
-      nx = Math.max(-X_OUT + m, Math.min(X_OUT - m, nx));
-      nz = Math.max(Z_END + m, Math.min(documentWallZ - m, nz));
-      // Mehrere Durchläufe, damit Ecken aus Wand und Säule sauber auflösen.
+      nx = Math.max(-VX + m, Math.min(VX - m, nx));
+      nz = Math.max(VZ + m, Math.min(documentWallZ - m, nz));
+      // Mehrere Durchläufe, damit Ecken aus Mauern und Stämmen sauber auflösen.
       for (let pass = 0; pass < 3; pass++) {
         for (const c of colliders) {
           const ex = c.bx - c.ax, ez = c.bz - c.az, length2 = ex * ex + ez * ez;
@@ -1453,6 +1797,150 @@
       heroDirty = false;
     }
 
+    /* ---------- Minikarte ----------
+       Oben links: Torhaus, Dorfplatz und Villen sind von Anfang an eingezeichnet.
+       Mauern, Bäume, Hecken und Büsche erscheinen, sobald die Shooting Matrix sie trifft. */
+    const minimap = document.getElementById('minimap');
+    const toolbar = document.querySelector('.room-toolbar');
+    const MAP = { x0: -VX - 1.5, x1: VX + 1.5, z0: VZ - 1.5, z1: documentWallZ + 1 };
+    const mapBase = document.createElement('canvas');
+    const mapFound = document.createElement('canvas');
+    let mapRatio = 1;
+    let mapScale = 1;
+    let mapReady = false;
+    let mapDirty = true;
+    const mapDrawn = { x: NaN, z: NaN, yaw: NaN };
+    const mx = x => (x - MAP.x0) * mapScale;
+    const my = z => (z - MAP.z0) * mapScale;
+
+    function drawMapBase() {
+      const g = mapBase.getContext('2d');
+      const r = mapRatio;
+      g.clearRect(0, 0, mapBase.width, mapBase.height);
+      g.fillStyle = 'rgba(2,6,10,.6)';
+      g.fillRect(mx(-VX), my(VZ), 2 * VX * mapScale, (Z_FRONT - VZ) * mapScale);
+      g.strokeStyle = 'rgba(150,175,190,.32)';
+      g.lineWidth = r;
+      g.strokeRect(mx(-VX), my(VZ), 2 * VX * mapScale, (Z_FRONT - VZ) * mapScale);
+      // Torhaus mit Dokumentenwand und Tor
+      g.fillStyle = 'rgba(255,194,131,.12)';
+      g.fillRect(mx(-FOYER_X), my(Z_FRONT), 2 * FOYER_X * mapScale, (documentWallZ - Z_FRONT) * mapScale);
+      g.strokeStyle = '#ffc283';
+      g.lineWidth = 1.2 * r;
+      g.strokeRect(mx(-FOYER_X), my(Z_FRONT), 2 * FOYER_X * mapScale, (documentWallZ - Z_FRONT) * mapScale);
+      g.fillStyle = '#ffc283';
+      g.fillRect(mx(-6), my(documentWallZ) - 2.5 * r, 12 * mapScale, 2.5 * r);
+      g.clearRect(mx(-2.2), my(Z_FRONT) - 1.5 * r, 4.4 * mapScale, 3 * r);
+      // Dorfplatz mit Brunnen und Stele
+      g.strokeStyle = 'rgba(97,223,255,.35)';
+      g.beginPath(); g.arc(mx(PLAZA.x), my(PLAZA.z), PLAZA.r * mapScale, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#61dfff';
+      g.beginPath(); g.arc(mx(PLAZA.x), my(PLAZA.z), 2.7 * mapScale, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#a8773f';
+      g.fillRect(mx(PLAZA.x - 4.2), my(PLAZA.z - 7) - r, 8.4 * mapScale, 2 * r);
+      // Villen in ihrer Projektfarbe, die Front mit dem Bildschirm hell
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `800 ${Math.round(8.5 * r)}px system-ui, sans-serif`;
+      sites.forEach((site, i) => {
+        g.save();
+        g.translate(mx(site.x), my(site.z));
+        g.rotate(-site.theta);
+        g.fillStyle = EXHIBITS[i].accent || '#6ee7ff';
+        g.globalAlpha = .85;
+        g.fillRect(-VW / 2 * mapScale, -VD / 2 * mapScale, VW * mapScale, VD * mapScale);
+        g.globalAlpha = 1;
+        g.fillStyle = '#f2fbff';
+        g.fillRect((SX - 2.7) * mapScale, VD / 2 * mapScale - .5 * r, 5.4 * mapScale, 1.8 * r);
+        g.restore();
+        g.fillStyle = '#05121a';
+        g.fillText(String(i + 1), mx(site.x), my(site.z) + .5 * r);
+      });
+    }
+
+    function drawFound(item) {
+      const g = mapFound.getContext('2d');
+      g.strokeStyle = g.fillStyle = item.kind === 'wall' ? '#54db83' : '#2fbf5f';
+      if (item.kind === 'wall' || item.kind === 'hedge') {
+        g.lineCap = 'round';
+        g.lineWidth = Math.max(1.6 * mapRatio, item.r * 2 * mapScale);
+        g.beginPath(); g.moveTo(mx(item.ax), my(item.az)); g.lineTo(mx(item.bx), my(item.bz)); g.stroke();
+      } else if (item.kind === 'tree') {
+        g.globalAlpha = .25;
+        g.beginPath(); g.arc(mx(item.ax), my(item.az), 2.4 * mapScale, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1;
+        g.beginPath(); g.arc(mx(item.ax), my(item.az), Math.max(1.4 * mapRatio, item.r * mapScale), 0, Math.PI * 2); g.fill();
+      } else {
+        g.beginPath(); g.arc(mx(item.ax), my(item.az), Math.max(1.6 * mapRatio, item.r * mapScale), 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    function layoutMap() {
+      const width = minimap.clientWidth;
+      if (!width) return;
+      const height = Math.round(width * (MAP.z1 - MAP.z0) / (MAP.x1 - MAP.x0));
+      const top = Math.round(toolbar.getBoundingClientRect().bottom + 10);
+      minimap.style.top = top + 'px';
+      minimap.style.height = height + minimap.offsetHeight - minimap.clientHeight + 'px';
+      document.documentElement.style.setProperty('--minimap-bottom', top + minimap.offsetHeight + 'px');
+      mapRatio = Math.min(devicePixelRatio || 1, 2);
+      mapScale = width / (MAP.x1 - MAP.x0) * mapRatio;
+      for (const c of [minimap, mapBase, mapFound]) {
+        c.width = Math.round(width * mapRatio);
+        c.height = Math.round(height * mapRatio);
+      }
+      drawMapBase();
+      for (const item of mapItems) if (item.found) drawFound(item);
+      mapReady = true;
+      mapDirty = true;
+    }
+
+    // Was die Shooting Matrix sichtbar macht, kommt auf die Karte.
+    function discover(point, pillar) {
+      for (const item of mapItems) {
+        if (item.found) continue;
+        const distance = Math.max(segmentDistance(point.x, point.z, item) - item.r, 0);
+        if ((pillar && item.mesh === pillar) || Math.hypot(distance, Math.max(point.y - item.h, 0)) < 3.2) {
+          item.found = true;
+          if (mapReady) drawFound(item);
+          mapDirty = true;
+        }
+      }
+    }
+
+    function drawMap() {
+      if (!mapReady) return;
+      if (!mapDirty && mapDrawn.x === player.x && mapDrawn.z === player.z && mapDrawn.yaw === player.yaw) return;
+      Object.assign(mapDrawn, { x: player.x, z: player.z, yaw: player.yaw });
+      mapDirty = false;
+      const g = minimap.getContext('2d');
+      const r = mapRatio;
+      g.clearRect(0, 0, minimap.width, minimap.height);
+      g.drawImage(mapBase, 0, 0);
+      g.drawImage(mapFound, 0, 0);
+      // Blickfeld und Pfeil für den Spieler
+      const px = mx(player.x);
+      const py = my(player.z);
+      const heading = Math.atan2(-Math.cos(player.yaw), -Math.sin(player.yaw));
+      const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+      const reach = 15 * mapScale;
+      const cone = g.createRadialGradient(px, py, 0, px, py, reach);
+      cone.addColorStop(0, 'rgba(110,231,255,.5)');
+      cone.addColorStop(1, 'rgba(110,231,255,0)');
+      g.fillStyle = cone;
+      g.beginPath(); g.moveTo(px, py); g.arc(px, py, reach, heading - half, heading + half); g.closePath(); g.fill();
+      g.save();
+      g.translate(px, py);
+      g.rotate(heading);
+      g.fillStyle = '#eafcff';
+      g.strokeStyle = '#03121a';
+      g.lineWidth = 1.2 * r;
+      g.beginPath(); g.moveTo(6.5 * r, 0); g.lineTo(-4.5 * r, 4.5 * r); g.lineTo(-2 * r, 0); g.lineTo(-4.5 * r, -4.5 * r); g.closePath();
+      g.stroke(); g.fill();
+      g.restore();
+    }
+
+
     function tick() {
       requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -1469,6 +1957,7 @@
         camera.aspect = innerWidth / innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(innerWidth, innerHeight, false);
+        layoutMap();
         roomDirty = false;
       }
       previousMode = mode;
@@ -1491,10 +1980,9 @@
         if (length > 0.05 && !reduceMotion.matches) bob += dt * speed * 2.2;
       }
 
-      if (!reduceMotion.matches) fireMaterial.color.setScalar(.84 + Math.sin(t * 7.3) * .09 + Math.sin(t * 17.9) * .05);
-
       camera.position.set(player.x, EYE + (reduceMotion.matches ? 0 : Math.sin(bob) * .035), player.z);
       camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      sky.position.set(player.x, 0, player.z);
 
       current = null;
       let best = Infinity;
@@ -1521,7 +2009,9 @@
         tact.textContent = label;
       }
       renderer.render(scene, camera);
+      drawMap();
     }
+
 
     window.addEventListener('resize', () => {
       roomDirty = true;

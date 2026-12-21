@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Lebenslauf, Bewerbungsunterlagen und interaktive Projekte von Evan Kaulitzky.">
 <title>Evan Kaulitzky · Lebenslauf &amp; Projekte</title>
-<link rel="stylesheet" href="gallery.css?v=freigabe3">
+<link rel="stylesheet" href="gallery.css?v=dorf">
 <link rel="stylesheet" href="portfolio.css?v=freigabe2">
 </head>
 <body data-mode="portal">
@@ -22,7 +22,7 @@
   </header>
   <section id="start" class="hero" aria-labelledby="profile-name">
     <div class="hero-scene" id="heroScene" aria-hidden="true">
-      <canvas id="scene" tabindex="-1" aria-label="Begehbare 3D-Villa mit Innenhof"></canvas>
+      <canvas id="scene" tabindex="-1" aria-label="Begehbares 3D-Dorf mit einer Villa pro Projekt"></canvas>
     </div>
     <div class="frame hero-content">
       <div class="hero-copy">
@@ -153,7 +153,7 @@
           <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Gehen</dd>
           <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Vorwärts und rückwärts gehen</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Mit den Pfeiltasten drehen. Für den freien Mausblick einmal in den Raum klicken und dann die Maus bewegen.</dd>
-          <dt><kbd>Linksklick</kbd> <kbd>Leertaste</kbd></dt><dd>„Shooting Matrix“ auslösen: Wände, Bäume, Hecken und Büsche rund um den Treffer werden kurz sichtbar</dd>
+          <dt><kbd>Linksklick</kbd> <kbd>Leertaste</kbd></dt><dd>„Shooting Matrix“ auslösen: Mauern, Bäume, Hecken und Büsche rund um den Treffer werden kurz sichtbar und landen auf der Minikarte</dd>
           <dt><kbd>Shift</kbd></dt><dd>Schneller gehen</dd>
           <dt><kbd>E</kbd> <kbd>Enter</kbd></dt><dd>Projekt öffnen</dd>
           <dt><kbd>Tab</kbd> <kbd>M</kbd></dt><dd>Projekte im Raum finden</dd>
@@ -161,7 +161,7 @@
           <dt><kbd>Esc</kbd></dt><dd>Zur Übersicht zurückkehren</dd>
         </dl>
         <p>Smartphone und Tablet: Links mit dem Joystick gehen. Im Raum wischen, um sich umzusehen. Mit dem Fadenkreuz zielen und auf „Shooting Matrix“ tippen.</p>
-        <p>Die Villa liegt im Dunkeln: Im Innenhof stehen Bäume, eine Hecke und Büsche im Weg. Mit der Shooting Matrix machst du sie sichtbar und findest den Weg zu den Galerieflügeln und in den Salon.</p>
+        <p>Hinter dem Torhaus liegt ein dunkles Dorf: Jedes Projekt ist eine eigene Villa, dazwischen stehen Mauern, Bäume, Hecken und Büsche kreuz und quer im Weg. Mit der Shooting Matrix machst du sie sichtbar. Die Minikarte oben links zeigt, wo du stehst, wohin du schaust, wo die Villen liegen und welche Hindernisse du schon entdeckt hast.</p>
       </details>
     </div>
   </section>
@@ -185,6 +185,7 @@
 
 <div id="room" class="room-ui" hidden>
   <div id="crosshair" aria-hidden="true"></div>
+  <canvas id="minimap" aria-hidden="true"></canvas>
   <nav class="room-toolbar" aria-label="3D-Raum">
     <button class="action" type="button" id="roomExit">← Portfolio</button>
     <button class="action" type="button" id="overviewBtn" aria-expanded="false" aria-controls="overview">Ausstellung</button>
@@ -233,6 +234,6 @@
 <script src="exhibits.js?v=mic4"></script>
 <script src="gallery-ui.js?v=freigabe2"></script>
 <script src="vendor/three.min.js"></script>
-<script src="gallery-scene.js?v=villa"></script>
+<script src="gallery-scene.js?v=dorf"></script>
 </body>
 </html>
