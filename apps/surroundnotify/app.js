@@ -413,7 +413,7 @@
   }
 
   function micStatus(message) {
-    $('mic-status').textContent = message;
+    if ($('mic-status').textContent !== message) $('mic-status').textContent = message;
     $('mic-status').hidden = !message;
   }
 
@@ -428,9 +428,15 @@
   let lastSignal = 0;
   let lastSound = 0;
   let inputTimeout;
+  let speechModule;
+  let speechImportAttempt = 0;
+  let speechTimeout;
+  let slowStart;
 
   function stopSpeech() {
     speechVersion++;
+    clearTimeout(speechTimeout);
+    clearTimeout(slowStart);
     disconnectSpeech?.();
     disconnectSpeech = null;
     $('retry-local').hidden = true;
@@ -504,30 +510,54 @@
   }
 
   async function localText() {
+    if (micPhase !== 'active') return;
+    resumeAudio();
     stopSpeech();
     const version = speechVersion;
     $('speech-options').hidden = !browserSpeech;
     showTranscript(null, 'Sprachmodell lädt … Der Geräuschpegel ist schon aktiv.');
-    micStatus('Während des Ladens bleiben bis zu 15 Sekunden Ton im Arbeitsspeicher. Danach erscheint dein Text.');
+    micStatus('Die Spracherkennung startet. Bis zu 15 Sekunden Ton bleiben beim Laden im Arbeitsspeicher.');
     const fail = () => {
       if (version !== speechVersion) return;
       speechUnavailable(location.protocol === 'file:'
         ? 'Öffne die App über HTTPS oder „Projektgalerie starten.cmd“.'
-        : 'Das Sprachmodell konnte nicht gestartet werden. Prüfe die Verbindung und versuche es erneut.');
+        : 'Der Live-Text konnte nicht gestartet werden. Prüfe die Verbindung und tippe auf „Lokalen Live-Text starten“.');
     };
+    // Include the module import and first decoder response in the start timeout.
+    // Allow slow connections to continue as long as the download advances.
+    function watchProgress() {
+      clearTimeout(speechTimeout);
+      clearTimeout(slowStart);
+      slowStart = setTimeout(() => {
+        if (version !== speechVersion) return;
+        $('retry-local').hidden = false;
+        micStatus('Der Start dauert länger. Du kannst weiter warten oder den lokalen Live-Text neu starten.');
+      }, 8000);
+      speechTimeout = setTimeout(fail, 30000);
+    }
+    watchProgress();
     try {
-      const speech = await import('./speech.js?v=mic3');
+      // Avoid reusing a stalled or failed module request on a manual retry.
+      const speech = speechModule || await import('./speech.js?v=mic4&try=' + speechImportAttempt++);
       if (version !== speechVersion) return;
+      speechModule = speech;
+      watchProgress();
       disconnectSpeech = speech.connectSpeech(micSource, (text, final) => {
         if (version === speechVersion) conversationResult(text, final, true);
       }, () => {
         if (version !== speechVersion) return;
+        clearTimeout(speechTimeout);
+        clearTimeout(slowStart);
+        $('retry-local').hidden = true;
         showTranscript(null, 'Sprich jetzt. Deine Worte erscheinen hier.');
         micStatus('Live-Text aktiv. Eine Sprechpause schließt den Satz ab.');
       }, fail, percent => {
         if (version !== speechVersion) return;
-        $('transcript').textContent = percent >= 100 ? 'Spracherkennung startet …'
-          : 'Sprachmodell lädt · ' + percent + ' %';
+        watchProgress();
+        $('retry-local').hidden = true;
+        $('transcript').textContent = percent >= 100 ? 'Spracherkennung startet …' : 'Sprachmodell lädt · ' + percent + ' %';
+        micStatus(percent >= 100 ? 'Das Sprachmodell ist geladen. Die Erkennung startet …'
+          : 'Das Sprachmodell lädt. Die Pegelmessung läuft bereits.');
       });
     } catch { fail(); }
   }
@@ -567,11 +597,13 @@
         recognizer.interimResults = true;
         recognizer.onstart = () => {
           if (version !== speechVersion || current !== recognizer) return;
+          clearTimeout(speechTimeout);
           micStatus('Browser-Erkennung aktiv. Dein Browser kann Ton an seinen Anbieter senden.');
           if (!lastConversation) showTranscript(null, 'Sprich jetzt. Deine Worte erscheinen hier.');
         };
         recognizer.onresult = event => {
           if (version !== speechVersion || current !== recognizer) return;
+          clearTimeout(speechTimeout);
           clearTimeout(pause);
           pending = '';
           retries = 0;
@@ -597,11 +629,15 @@
         };
         recognizer.onend = () => {
           if (version !== speechVersion || current !== recognizer) return;
+          clearTimeout(speechTimeout);
           current = null;
           finish();
           if (++retries > 3) return fail('Browser-Erkennung pausiert. Tippe erneut auf „Browser-Erkennung starten“.');
           restart = setTimeout(listen, 300);
         };
+        speechTimeout = setTimeout(() => {
+          if (current === recognizer) fail('Keine Antwort vom Browser. Starte die lokale Erkennung oder prüfe die Freigabe für Spracherkennung.');
+        }, 15000);
         recognizer.start();
       } catch { fail('Browser-Erkennung konnte nicht starten. Probiere die lokale Erkennung.'); }
     }
@@ -630,7 +666,7 @@
     micPhase = 'pending';
     lastConversation = null;
     showTranscript(null, 'Bitte gib das Mikrofon im Browser frei.');
-    micStatus('Warte auf die Mikrofonfreigabe im Browser.');
+    micStatus('Bitte erlaube den Mikrofonzugriff. Falls keine Nachfrage erscheint, prüfe die Website-Einstellungen.');
     renderService();
     try {
       // Both calls must run on the original tap, before any import, fetch or await.
@@ -644,9 +680,9 @@
       });
       inputTimeout = setTimeout(() => {
         if (request === micVersion && micPhase === 'pending') {
-          micStatus('Keine Freigabe erhalten. Öffne die Website-Einstellungen und erlaube das Mikrofon. Probiere die App in einem eigenen Tab.');
+          stopListening('Keine Freigabe erhalten. Erlaube das Mikrofon in den Website-Einstellungen und tippe erneut auf „Live-Text starten“.');
         }
-      }, 10000);
+      }, 20000);
       const stream = await opening;
       if (request !== micVersion) {
         stopTracks(stream);
@@ -754,4 +790,6 @@
   renderPage();
   renderSettings();
   renderService();
+  $('toggle-mic').disabled = false;
+  $('loading-help').hidden = true;
 })();

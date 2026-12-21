@@ -1,29 +1,28 @@
 // The microphone and the level meter run independently of the local speech model.
 let modelPromise;
 let cancelLoad;
+let engineAttempt = 0;
 
 function loadModel(onProgress) {
   if (modelPromise) return modelPromise;
   modelPromise = new Promise((resolve, reject) => {
     let model;
-    // Time out a stalled connection, not a large download that is still making progress.
-    let timeout = setTimeout(fail, 90000);
     function progress({ detail }) {
-      clearTimeout(timeout);
-      timeout = setTimeout(fail, 90000);
-      onProgress(detail.percent);
+      if (cancelLoad === fail) onProgress(detail.percent);
     }
     cancelLoad = fail;
 
     function fail() {
-      clearTimeout(timeout);
+      if (cancelLoad !== fail) return;
       model?.worker.terminate();
       cancelLoad = null;
       modelPromise = null;
       reject(new Error('Sprachmodell konnte nicht geladen werden.'));
     }
 
-    import('./vendor/vosk.js?v=mic3').then(() => {
+    // Retry a failed or stalled module request with a fresh URL.
+    const engine = window.Vosk ? Promise.resolve() : import('./vendor/vosk.js?v=mic4&try=' + engineAttempt++);
+    engine.then(() => {
       if (cancelLoad !== fail) return;
       const url = new URL('./vendor/vosk-model-small-de-0.15.tar.gz', import.meta.url);
       model = new window.Vosk.Model(url.href, -1);
@@ -31,8 +30,8 @@ function loadModel(onProgress) {
       model.addEventListener('error', fail);
       model.worker.addEventListener('error', fail);
       model.on('load', ({ result }) => {
+        if (cancelLoad !== fail) return;
         if (!result) return fail();
-        clearTimeout(timeout);
         cancelLoad = null;
         model.removeEventListener('download', progress);
         model.removeEventListener('error', fail);
@@ -113,6 +112,7 @@ export function connectSpeech(source, onText, onReady, onError, onProgress) {
   let stopped = false;
   let recognizer;
   let model;
+  let ready = false;
   let previous = '';
   let queued = 0;
   const pending = [];
@@ -140,6 +140,14 @@ export function connectSpeech(source, onText, onReady, onError, onProgress) {
   }
 
   const disconnect = capture(source, send, () => queueMicrotask(failed));
+  // Even silence yields a decoder response. Creating the worker alone doesn't
+  // confirm that WebKit is actually delivering audio to the recognizer.
+  function confirmAudio() {
+    if (stopped || ready) return;
+    ready = true;
+    onReady();
+  }
+
   loadModel(onProgress).then(loaded => {
     if (stopped) return;
     model = loaded;
@@ -147,16 +155,18 @@ export function connectSpeech(source, onText, onReady, onError, onProgress) {
     model.worker.addEventListener('error', failed);
     recognizer = new model.KaldiRecognizer(rate);
     recognizer.on('partialresult', ({ result }) => {
+      confirmAudio();
       const text = result.partial.trim();
       if (!stopped && text !== previous) onText(text, false);
       previous = text;
     });
     recognizer.on('result', ({ result }) => {
+      confirmAudio();
       previous = '';
       if (!stopped) onText(result.text.trim(), true);
     });
     recognizer.on('error', failed);
-    onReady();
+    onProgress(100);
     pending.forEach(send);
     pending.length = 0;
   }).catch(failed);

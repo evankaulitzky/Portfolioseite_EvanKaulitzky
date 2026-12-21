@@ -7,7 +7,7 @@
 <meta name="description" content="SurroundNotify unterstützt Menschen mit Hörverlust. Die Android-App zeigt Gespräche live als Text an und warnt bei lauten Geräuschen per Bildschirmhinweis, Vibration oder Kamerablitz.">
 <title>SurroundNotify</title>
 <link rel="stylesheet" href="style.css?v=mic3">
-<script src="app.js?v=mic3" defer></script>
+<script src="app.js?v=mic4" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -68,7 +68,8 @@
         <article class="control-card mic-panel" aria-labelledby="mic-title">
           <div class="card-heading"><h2 id="mic-title">Live-Mikrofon</h2><span class="chip" id="mic-state">Aus</span></div>
           <p>Erlaube den Mikrofonzugriff für Geräusche und deutsche Sprache. Das Sprachmodell lädt beim ersten Start rund 47 MB.</p>
-          <button type="button" class="button primary" id="toggle-mic" aria-describedby="mic-status">Live-Text starten</button>
+          <button type="button" class="button primary" id="toggle-mic" aria-describedby="mic-status" disabled>App lädt …</button>
+          <p id="loading-help" class="status-text">Falls die App nicht startet, <a href="">lade die Seite erneut</a> und prüfe, ob JavaScript aktiviert ist.</p>
           <p id="mic-status" class="status-text" role="status" hidden></p>
           <button type="button" class="button" id="resume-mic" hidden>Ton aktivieren</button>
           <button type="button" class="button" id="retry-local" hidden>Lokalen Live-Text starten</button>
