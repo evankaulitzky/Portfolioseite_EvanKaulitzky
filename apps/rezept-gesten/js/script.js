@@ -60,10 +60,18 @@ function handleGesture(gesture) {
         if (gesture.direction[1] > 0) { swipeDirection = 'hoch'; ws.goNext(); }
         else { swipeDirection = 'runter'; ws.goPrev(); }
       }
-      hfToast('Geste: Wischen ' + swipeDirection + ' → ' +
-        (swipeDirection === 'links' || swipeDirection === 'hoch' ? 'nächster' : 'vorheriger') + ' Schritt');
+      var forward = swipeDirection === 'links' || swipeDirection === 'hoch';
+      hfToast(stepEdgeMessage(forward) ||
+        ('Geste: Wischen ' + swipeDirection + ' → ' + (forward ? 'nächster' : 'vorheriger') + ' Schritt'));
       break;
   }
+}
+
+// Hinweis statt stiller Geste am Anfang/Ende des Rezepts
+function stepEdgeMessage(forward) {
+  if (forward && ws.currentSlideI_ + 1 >= ws.maxSlide_) return 'Das ist schon der letzte Schritt.';
+  if (!forward && ws.currentSlideI_ <= 0) return 'Das ist schon der erste Schritt.';
+  return '';
 }
 
 function startCoolDown() {
@@ -155,7 +163,8 @@ function buildUI() {
     '<button type="button" class="close" data-act="panel" aria-label="Schließen">&times;</button>' +
     '<h2 id="hf-panel-title">Freihändig steuern</h2>' +
     '<section><h3>Webcam</h3>' +
-    '<p>Links oder hoch wischen für den nächsten Schritt, rechts oder runter für den vorherigen. Für den Timer zwei Finger als V halten und die Hand anschließend kurz senken.</p>' +
+    '<p>Wische zügig im <b>grün markierten Feld</b> der Kameravorschau. Die Handseite entscheidet, die Richtung ist egal: <b>Handfläche</b> zur Kamera = nächster Schritt, <b>Handrücken</b> zur Kamera = vorheriger Schritt. Gesten außerhalb des Felds zählen nicht, das Zurückführen der Hand danach wird ignoriert. Für den Timer zwei Finger als V im Feld halten und die Hand anschließend kurz senken.</p>' +
+    '<p class="hf-note">Solange das Handmodell lädt, gilt die Richtung: links oder hoch = weiter, rechts oder runter = zurück.</p>' +
     '<div class="row"><button type="button" id="hf-cam-btn" class="primary">Kamera einschalten</button></div>' +
     '<label class="hf-range">Empfindlichkeit <input type="range" id="hf-cam-sens" min="0" max="100" value="50"></label>' +
     '<div class="status" id="hf-cam-status" role="status"></div></section>' +
@@ -192,11 +201,14 @@ function buildUI() {
       '<button type="button" data-swipe="hoch" title="Wischen hoch = weiter">Wischen hoch</button>' +
       '<button type="button" data-swipe="runter" title="Wischen runter = zurück">Wischen runter</button>' +
       '<button type="button" data-tap title="Tippen in die Luft = Timer">Geste: Tippen (Timer)</button>' +
+      '<button type="button" data-cam="weiter" title="Kamera: Wischen mit der Handfläche = weiter">Kamera: Handfläche</button>' +
+      '<button type="button" data-cam="zurueck" title="Kamera: Wischen mit dem Handrücken = zurück">Kamera: Handrücken</button>' +
     '</div>' +
     '<div class="row"><button type="button" id="hf-leap">Leap Motion verbinden</button></div>' +
     '<div class="status" id="hf-leap-status" role="status"></div></details>' +
-    '<details><summary>Tastatur</summary>' +
-    '<p><kbd>→</kbd>/<kbd>↓</kbd>/<kbd>Leertaste</kbd> weiter · <kbd>←</kbd>/<kbd>↑</kbd> zurück · <kbd>T</kbd> Timer · <kbd>Pos1</kbd> Anfang · <kbd>H</kbd> Steuerung · <kbd>Esc</kbd> Rezeptauswahl</p></details>';
+    '<details><summary>Tastatur und Touch</summary>' +
+    '<p><kbd>→</kbd>/<kbd>↓</kbd>/<kbd>Leertaste</kbd> weiter · <kbd>←</kbd>/<kbd>↑</kbd> zurück · <kbd>T</kbd> Timer · <kbd>Pos1</kbd> Anfang · <kbd>H</kbd> Steuerung · <kbd>Esc</kbd> Rezeptauswahl</p>' +
+    '<p>Touchscreen: nach oben oder links wischen = weiter, nach unten oder rechts = zurück.</p></details>';
   panel.setAttribute('aria-labelledby', 'hf-panel-title');
   document.body.appendChild(panel);
 
@@ -229,6 +241,7 @@ function buildUI() {
     }
     else if (b.hasAttribute('data-swipe')) simulateSwipe(b.getAttribute('data-swipe'));
     else if (b.hasAttribute('data-tap')) handleGesture({ type: 'screenTap' });
+    else if (b.hasAttribute('data-cam')) applyCameraGesture(b.getAttribute('data-cam'));
     else if (b.hasAttribute('data-say')) simulateSpeech(b.getAttribute('data-say'));
   });
 
@@ -266,16 +279,36 @@ function buildUI() {
   var camBtn = document.getElementById('hf-cam-btn');
   var camStatus = document.getElementById('hf-cam-status');
   var camSens = document.getElementById('hf-cam-sens');
+  var camPreviewShown = false;
   function camState(msg, on) {
     camStatus.textContent = msg;
     camBtn.classList.toggle('on', !!on);
     camBtn.textContent = on ? 'Kamera ausschalten' : 'Kamera einschalten';
+    if (!on || !Cam.stream) { camPreviewShown = false; return; }
+    if (camPreviewShown) return;
+    camPreviewShown = true;
+    // Auf dem Smartphone verdeckt das Panel die Vorschau mit dem grünen Gestenfeld
+    if (window.matchMedia('(max-width: 720px), (max-aspect-ratio: 4/5)').matches) {
+      setPanel(false);
+      panelBtn.focus();
+    }
+    hfToast('Kamera aktiv – wische im grünen Feld der Vorschau.');
   }
   function applyCameraGesture(dir) {
     if (dir === 'tippen') { toggleRecipeTimer(); return; }
     startCoolDown();
+    if (dir === 'weiter' || dir === 'zurueck') {
+      // Kamera: Handfläche = weiter, Handrücken = zurück (Wischrichtung egal)
+      var forward = dir === 'weiter';
+      var edge = stepEdgeMessage(forward);
+      if (edge) { hfToast(edge); return; }
+      if (forward) ws.goNext(); else ws.goPrev();
+      hfToast(forward ? 'Handfläche → nächster Schritt' : 'Handrücken → vorheriger Schritt');
+      return;
+    }
     simulateSwipe(dir);
   }
+  Cam.onNotice = hfToast;
   function onCamGesture(dir) {
     if (!cooldown || dir === 'tippen') applyCameraGesture(dir);
   }
@@ -425,6 +458,60 @@ function buildUI() {
     }
   }
 })();
+
+// ---------- Touchscreen ----------
+// WebSlides wertet auf Smartphones nur waagerechtes Wischen aus; senkrechtes Wischen scrollte die
+// Seite nur ins Leere und sie sprang zurück. Dieses Plugin ersetzt das WebSlides-Touch-Plugin:
+// nach oben/links wischen = nächster Schritt, nach unten/rechts = vorheriger (wie die Kamera-Gesten).
+// Ist der Text eines Schritts länger als der Bildschirm, wird zuerst gescrollt, am Textende geblättert.
+function RecipeTouch(slides) {
+  this.isEnabled = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (!this.isEnabled) return;
+  document.documentElement.classList.add('hf-touch');
+  var start = null;
+  document.addEventListener('touchstart', function (e) {
+    start = null;
+    if (e.touches.length !== 1 || slides.isDisabled()) return;
+    if (e.target.closest('.hf-bar, .hf-panel, #timerbox, .hf-cam, input, select, textarea')) return;
+    var t = e.touches[0];
+    var box = e.target.closest('.step-container');
+    start = {
+      x: t.clientX, y: t.clientY, time: Date.now(),
+      canScrollUp: !!box && box.scrollTop > 1,
+      canScrollDown: !!box && box.scrollTop + box.clientHeight < box.scrollHeight - 1
+    };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!start) return;
+    if (e.touches.length !== 1) { start = null; return; }
+    var dy = e.touches[0].clientY - start.y;
+    var scrollsText = dy < 0 ? start.canScrollDown : start.canScrollUp;
+    if (!scrollsText && e.cancelable) e.preventDefault();   // kein Gummiband, die Geste blättert
+  }, { passive: false });
+  document.addEventListener('touchcancel', function () { start = null; });
+  document.addEventListener('touchend', function (e) {
+    var s = start;
+    start = null;
+    if (!s || !e.changedTouches.length || slides.isDisabled()) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - s.x, dy = t.clientY - s.y;
+    var adx = Math.abs(dx), ady = Math.abs(dy), dist = Math.max(adx, ady);
+    var speed = dist / Math.max(1, Date.now() - s.time);
+    if (dist < 50 && !(dist >= 24 && speed > 0.5)) return;   // kurzer Wisch oder schneller Schnipser
+    var forward;
+    if (ady > adx * 1.2) {
+      if (dy < 0 ? s.canScrollDown : s.canScrollUp) return;   // es wurde Text gescrollt
+      forward = dy < 0;
+    } else if (adx > ady * 1.2) {
+      forward = dx < 0;
+    } else return;
+    var edge = stepEdgeMessage(forward);
+    if (edge) hfToast(edge);
+    else if (forward) slides.goNext();
+    else slides.goPrev();
+  });
+}
+WebSlides.registerPlugin('touch', RecipeTouch);
 
 window.ws = new WebSlides({ showIndex: false, loop: false });
 buildUI();

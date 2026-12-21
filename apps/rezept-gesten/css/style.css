@@ -112,6 +112,7 @@ body.slides { --photo-width: 58vw; --nav-height: 72px; font-family: var(--sans);
 .hf-panel h3 { margin: 0 0 6px; font: 700 14px/1.35 var(--sans); }
 .hf-panel h3 span { margin-left: 4px; color: var(--wine); font-size: 11px; }
 .hf-panel p { margin: 0 0 7px; font: inherit; color: var(--muted); }
+.hf-panel p.hf-note { font-size: 12px; }
 .hf-panel section, .hf-panel > details { min-height: 0; padding: 9px 0; border-top: 1px solid var(--line); }
 .hf-panel summary { font-weight: 700; }
 .hf-panel section details { margin-top: 6px; }
@@ -144,12 +145,32 @@ body.slides { --photo-width: 58vw; --nav-height: 72px; font-family: var(--sans);
 .hf-cam video, .hf-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hf-cam video { transform: scaleX(-1); opacity: .85; }
 .hf-cam canvas { image-rendering: pixelated; }
-.hf-cam-label { position: absolute; left: 6px; top: 4px; color: #fff; text-shadow: 0 1px 2px #000; font: 650 11px/1.2 var(--sans); }
+.hf-cam-label { position: absolute; left: 6px; top: 4px; right: 6px; color: #fff; text-shadow: 0 1px 2px #000; font: 650 11px/1.2 var(--sans); }
+/* Gestenfeld: nur hier ausgeführte Gesten zählen */
+.hf-cam-zone { position: absolute; z-index: 1; box-sizing: border-box; border: 2px solid rgb(46 204 113 / 90%);
+  border-radius: 8px; background: rgb(46 204 113 / 24%); pointer-events: none; transition: background-color .15s; }
+.hf-cam.zone-active .hf-cam-zone { background: rgb(46 204 113 / 42%); }
+.hf-cam.fire .hf-cam-zone { background: rgb(46 204 113 / 60%); }
+/* Erkannte Handseite */
+.hf-cam-side { position: absolute; z-index: 2; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+  background: rgb(22 120 64 / 88%); color: #fff; text-align: center; font: 700 10px/1.2 var(--sans); }
+.hf-cam-side.back { background: rgb(146 30 76 / 90%); }
+.hf-cam-pose:not([hidden]) ~ .hf-cam-side { display: none; }
 .hf-cam-pose { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; background: var(--navy);
   padding: 5px; text-align: center; font: 700 11px/1.15 var(--sans); }
 .hf-cam-pose::after { position: absolute; top: 0; left: 0; width: var(--hold-progress, 0%); height: 2px;
   background: #ffcb65; content: ""; }
 .hf-cam.fire { animation: hf-cam-fire .45s ease-out; }
+/* Touch: Wischen blättert; kein Gummiband-Zurückspringen der Seite */
+html.hf-touch, html.hf-touch body { overscroll-behavior: none; }
+html.hf-touch .slides #webslides { overflow: hidden; overscroll-behavior: none; }
+.step-container { overscroll-behavior: contain; }
+/* Schrittwechsel auf Touch-Geräten senkrecht passend zum vertikalen Rezept (WebSlides-Klassen) */
+.slides #webslides.vertical > section.slideInRight { animation: hf-step-up .42s cubic-bezier(.2, .7, .2, 1) both; }
+.slides #webslides.vertical > section.slideInLeft { animation: hf-step-down .42s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes hf-step-up { from { transform: translate3d(0, 14%, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hf-step-down { from { transform: translate3d(0, -14%, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hf-step-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hf-cam-fire {
   from { border-color: #ffcb65; box-shadow: 0 0 0 6px rgb(255 203 101 / 55%); }
   to { border-color: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 35%); }
@@ -167,7 +188,7 @@ body.slides { --photo-width: 58vw; --nav-height: 72px; font-family: var(--sans);
   .hf-bar a, .hf-bar button { padding-inline: 6px; font-size: 12px; }
   .hf-bar .lbl { display: none; }
   .hf-count { min-width: 38px; font-size: 11px; }
-  .hf-cam { top: clamp(104px, 22dvh, 210px); bottom: auto; left: auto; right: 12px; width: 100px; }
+  .hf-cam { top: clamp(104px, 22dvh, 210px); bottom: auto; left: auto; right: 12px; width: 112px; }
   .hf-toast { top: 49px; }
   #timerbox { top: 52px; }
 }
@@ -177,4 +198,7 @@ body.slides { --photo-width: 58vw; --nav-height: 72px; font-family: var(--sans);
 @media (prefers-reduced-motion: reduce) {
   .recipe-image img, .hf-toast { transition: none; }
   .hf-cam.fire { animation: none; }
+  /* Kurze Blende statt Bewegung; eine Animation muss bleiben, WebSlides wartet auf ihr Ende */
+  .slides #webslides.vertical > section.slideInRight,
+  .slides #webslides.vertical > section.slideInLeft { animation: hf-step-fade .15s both; }
 }

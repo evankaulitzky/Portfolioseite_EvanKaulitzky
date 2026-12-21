@@ -126,6 +126,23 @@
     event.preventDefault();
     main.focus();
   });
+  const fieldNames = { birthDate: 'Birth date', date: 'Date', name: 'Name', type: 'Type', description: 'Description',
+    firstName: 'First name', lastName: 'Last name', address: 'Address', city: 'City', telephone: 'Telephone' };
+  let notice;
+  window.addEventListener('petclinic:invalid', event => {
+    const label = fieldNames[event.detail.field] || event.detail.field;
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'clinic-notice';
+      notice.setAttribute('role', 'alert');
+    }
+    notice.textContent = `Not saved: ${label} is required. Please fill it in and try again.`;
+    const form = root.querySelector('form');
+    (form || main).prepend(notice);
+    const input = form && form.querySelector(`[name="${event.detail.field}"], #${CSS.escape(event.detail.field)}`);
+    input?.focus();
+  });
+  window.addEventListener('hashchange', () => notice?.remove());
   window.addEventListener('hashchange', updatePage);
   window.addEventListener('popstate', updatePage);
   new MutationObserver(() => {

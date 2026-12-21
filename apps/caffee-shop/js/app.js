@@ -11,6 +11,7 @@
   const sizeNames = ['Klein', 'Mittel', 'Groß'];
   const cartKey = 'coffeeshop.bestellung';
   const usersKey = 'coffeeshop.users';
+  const sessionKey = 'coffeeshop.session';
   const memory = new Map();
   const temporaryAccounts = new Map();
   const outlet = document.getElementById('router-outlet');
@@ -337,6 +338,8 @@
         }
         currentAccount = existing || temporary;
       }
+      // Stay signed in after a reload, like the original app's session.
+      save(sessionKey, currentAccount.digest ? currentAccount.email : null);
       if (currentRoute() === 'account') render(true);
       else updateNav(currentRoute());
     } catch {
@@ -370,6 +373,7 @@
     if (!button) return;
     if (button.id === 'sign-out') {
       currentAccount = null;
+      save(sessionKey, null);
       render(true);
       return;
     }
@@ -424,6 +428,12 @@
     return new Promise((resolve, reject) => {
       window.MockApi.get(route, (data, error) => error ? reject(error) : resolve(data));
     });
+  }
+
+  const sessionEmail = read(sessionKey, null);
+  const storedUsers = read(usersKey, []);
+  if (typeof sessionEmail === 'string' && Array.isArray(storedUsers)) {
+    currentAccount = storedUsers.find(user => user?.email === sessionEmail && typeof user.vorname === 'string') || null;
   }
 
   render();
