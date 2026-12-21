@@ -69,6 +69,7 @@ kbd { padding: 2px 5px; border: 1px solid #506067; border-radius: 4px; color: va
 #promptTitle { font-weight: 640; }
 #promptSub { color: var(--muted); font-size: .8rem; }
 #hud { position: fixed; left: 16px; bottom: 16px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: .8rem; }
+#minimap { position: fixed; top: 70px; left: 16px; z-index: 4; width: clamp(112px, 26vw, 172px); border: 1px solid var(--border); border-radius: 8px; background: #0c1826e0; pointer-events: none; }
 
 #viewer { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); }
 .viewer-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
@@ -94,7 +95,7 @@ kbd { padding: 2px 5px; border: 1px solid #506067; border-radius: 4px; color: va
 .bit-fire:hover, .bit-fire:active { background: #15422d; }
 .touch-on #tact:not([hidden]) { right: 16px; bottom: calc(107px + env(safe-area-inset-bottom)); }
 .touch-on #hud { display: none; }
-.touch-on #prompt { bottom: auto; top: 70px; }
+.touch-on #prompt { bottom: auto; top: calc(var(--minimap-bottom, 200px) + 12px); }
 .touch-on #prompt kbd { display: none; }
 
 @media (max-width: 640px) {
@@ -106,5 +107,6 @@ kbd { padding: 2px 5px; border: 1px solid #506067; border-radius: 4px; color: va
 
 @media (max-width: 420px) {
   .room-toolbar { left: 10px; right: 10px; gap: 5px; }
+  #minimap { left: 10px; }
   .room-toolbar .action { padding-inline: 8px; font-size: .76rem; }
 }
