@@ -531,10 +531,11 @@
         // On a failed read, detach any partial IDBFS tree and use the RAM directory.
         // A failed cache write must not discard the model we just downloaded.
         body = body
-            // Report download progress to the UI at most once per percent.
+            // Use the packaged German archive size for progress on chunked responses.
             .replace('bytesWritten=bytesWritten+value.length;',
-                '$& if (length && Math.floor(100 * (bytesWritten - value.length) / length) !== Math.floor(100 * bytesWritten / length)) {' +
-                'self.postMessage({event:"download",percent:Math.floor(100 * bytesWritten / length)}); }')
+                '$& const total = length || 46500340;' +
+                'if (Math.floor(100 * (bytesWritten - value.length) / total) !== Math.floor(100 * bytesWritten / total)) {' +
+                'self.postMessage({event:"download",percent:Math.floor(100 * bytesWritten / total)}); }')
             // A full store can abort the transaction without firing onerror.
             .replace('var transaction=db.transaction([IDBFS.DB_STORE_NAME],"readwrite");',
                 'try { $& } catch (e) { return callback(e); } transaction.onabort = () => done(transaction.error || new Error("IDB aborted"));')

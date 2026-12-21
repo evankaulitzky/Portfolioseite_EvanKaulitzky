@@ -138,6 +138,6 @@ window.EXHIBITS = [
     "repo": "https://github.com/kjancen/SurroundNotify",
     "kind": "android-port",
     "accent": "#a78ae3",
-    "url": "apps/surroundnotify/index.html?v=mic3"
+    "url": "apps/surroundnotify/index.html?v=mic4"
   }
 ];
