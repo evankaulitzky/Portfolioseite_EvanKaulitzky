@@ -163,7 +163,7 @@ function buildUI() {
     '<button type="button" class="close" data-act="panel" aria-label="Schließen">&times;</button>' +
     '<h2 id="hf-panel-title">Freihändig steuern</h2>' +
     '<section><h3>Webcam</h3>' +
-    '<p>Wische zügig im <b>grün markierten Feld</b> der Kameravorschau. Die Handseite entscheidet, die Richtung ist egal: <b>Handfläche</b> zur Kamera = nächster Schritt, <b>Handrücken</b> zur Kamera = vorheriger Schritt. Gesten außerhalb des Felds zählen nicht, das Zurückführen der Hand danach wird ignoriert. Für den Timer zwei Finger als V im Feld halten und die Hand anschließend kurz senken.</p>' +
+    '<p>Wische im <b>grünen Feld</b> der Kameravorschau. Der gelbe Punkt folgt deiner Hand. Zeige beim Wischen die <b>Handfläche</b> für den nächsten Schritt oder den <b>Handrücken</b> für den vorherigen. Die Wischrichtung ist egal. Für den Timer zwei Finger als V im Feld halten und die Hand anschließend kurz senken.</p>' +
     '<p class="hf-note">Solange das Handmodell lädt, gilt die Richtung: links oder hoch = weiter, rechts oder runter = zurück.</p>' +
     '<div class="row"><button type="button" id="hf-cam-btn" class="primary">Kamera einschalten</button></div>' +
     '<label class="hf-range">Empfindlichkeit <input type="range" id="hf-cam-sens" min="0" max="100" value="50"></label>' +
@@ -285,18 +285,27 @@ function buildUI() {
     camBtn.classList.toggle('on', !!on);
     camBtn.textContent = on ? 'Kamera ausschalten' : 'Kamera einschalten';
     if (!on || !Cam.stream) { camPreviewShown = false; return; }
-    if (camPreviewShown) return;
+    if (camPreviewShown) {
+      hfToast(Cam.handTracking ? 'Wische mit der Handfläche für weiter, mit dem Handrücken für zurück.'
+        : 'Handerkennung nicht verfügbar. Wische nach links für weiter oder rechts für zurück.');
+      return;
+    }
     camPreviewShown = true;
     // Auf dem Smartphone verdeckt das Panel die Vorschau mit dem grünen Gestenfeld
     if (window.matchMedia('(max-width: 720px), (max-aspect-ratio: 4/5)').matches) {
       setPanel(false);
       panelBtn.focus();
     }
-    hfToast('Kamera aktiv – wische im grünen Feld der Vorschau.');
+    hfToast('Kamera aktiv. Die Handerkennung startet …');
   }
   function applyCameraGesture(dir) {
     if (dir === 'tippen') { toggleRecipeTimer(); return; }
-    startCoolDown();
+    // Die Kamera entprellt Wischgesten selbst. WebSlides ignoriert weitere
+    // Befehle während der Animation, deshalb erst danach die Schrittgrenze prüfen.
+    if (ws.isMoving) {
+      ws.el.addEventListener('ws:slide-change', function () { applyCameraGesture(dir); }, { once: true });
+      return;
+    }
     if (dir === 'weiter' || dir === 'zurueck') {
       // Kamera: Handfläche = weiter, Handrücken = zurück (Wischrichtung egal)
       var forward = dir === 'weiter';
@@ -308,13 +317,9 @@ function buildUI() {
     }
     simulateSwipe(dir);
   }
-  Cam.onNotice = hfToast;
-  function onCamGesture(dir) {
-    if (!cooldown || dir === 'tippen') applyCameraGesture(dir);
-  }
   camBtn.addEventListener('click', function () {
     if (camRunning()) stopCam(camState);
-    else startCam(camState, onCamGesture);
+    else startCam(camState, applyCameraGesture);
   });
   var savedSens = store('hf-cam-sens');
   if (savedSens !== null && savedSens !== undefined && savedSens !== '') camSens.value = savedSens;
