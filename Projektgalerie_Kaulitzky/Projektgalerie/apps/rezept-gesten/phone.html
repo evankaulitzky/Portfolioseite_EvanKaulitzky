@@ -67,14 +67,14 @@
   <div class="count" id="count">0 Gesten gesendet</div>
 
   <div class="help">
-    Gesten nur im <b>grün markierten Feld</b> ausführen, außerhalb werden sie ignoriert.<br>
+    Wische im <b>grünen Feld</b>. Der gelbe Punkt folgt deiner Hand.<br>
     Die Handseite entscheidet, die Richtung ist egal: <b>Handfläche</b> zur Kamera = nächster Schritt · <b>Handrücken</b> zur Kamera = zurück.<br>
     <b>Zwei Finger als V halten</b> = Timer starten, pausieren oder fortsetzen. Senke die Hand kurz vor der nächsten Timer-Aktion.<br>
     Zügig und mit der ganzen Hand wischen, etwa 30–60 cm vor der Kamera. Ein ruhiger Hintergrund hilft.
   </div>
 </main>
 
-<script src="js/camgesture.js?v=handseite"></script>
+<script src="js/camgesture.js?v=handmitte-1"></script>
 <script>
 (function () {
   var statusEl = document.getElementById('status');
@@ -117,7 +117,6 @@
 
   var arrows = { weiter: '»', zurueck: '«', links: '←', rechts: '→', hoch: '↑', runter: '↓', tippen: '⏱' };
   var labels = { weiter: 'weiter (Handfläche)', zurueck: 'zurück (Handrücken)', tippen: 'Timer' };
-  Cam.onNotice = function (msg) { setStatus(msg, ''); };
   function onGesture(dir) {
     arrow.textContent = arrows[dir] || '•';
     arrow.classList.remove('show'); void arrow.offsetWidth; arrow.classList.add('show');
